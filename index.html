@@ -1037,6 +1037,38 @@
             border-bottom: 1px solid rgba(233,30,99,0.2);
             padding-bottom: 4px;
         }
+
+        /* Novo card para meta restante */
+        .meta-restante-card {
+            background: rgba(233,30,99,0.08);
+            border-left: 4px solid var(--primary-color);
+            padding: 12px 16px;
+            border-radius: 20px;
+            margin-bottom: 16px;
+            font-size: 0.9rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .meta-restante-card .restante-valor {
+            font-weight: 700;
+            color: var(--primary-color);
+            font-size: 1.1rem;
+        }
+        .meta-restante-card .restante-ok {
+            color: #4caf50;
+        }
+        .meta-restante-card .restante-ultrapassado {
+            color: #f44336;
+        }
+        .meta-restante-card .restante-alerta {
+            background: rgba(244, 67, 54, 0.2);
+            border-radius: 12px;
+            padding: 4px 12px;
+            font-weight: 600;
+        }
     </style>
 </head>
 <body>
@@ -1053,7 +1085,7 @@
         </select>
         <button id="enter-app-btn" class="btn btn-primary" style="width:100%; margin-top:16px;">Entrar no app</button>
         <div style="margin-top: 16px; font-size: 0.7rem; text-align: center;">Fatura fecha dia 2 de cada mês</div>
-        <div style="margin-top: 8px; font-size: 0.6rem; text-align: center; opacity: 0.5;">v2.18</div>
+        <div style="margin-top: 8px; font-size: 0.6rem; text-align: center; opacity: 0.5;">v2.19</div>
     </div>
 </div>
 
@@ -1153,12 +1185,14 @@
         </div>
         <!-- Página 1: Gastos Parceiro 1 -->
         <div class="swipe-page" data-page="1" id="page-partner1">
+            <div id="meta-restante-partner1" class="meta-restante-card" style="display: none;"></div>
             <div id="limit-alert-partner1" class="limit-alert-container"></div>
             <div class="card"><div class="card-title"><i class="fas fa-clock"></i> Gastos pendentes de <span id="partner1-name-label"></span></div><div id="partner1-expenses-list"></div></div>
             <div class="card"><div class="card-title"><i class="fas fa-check-circle"></i> Gastos quitados de <span id="partner1-paid-label"></span></div><div id="partner1-paid-list"></div></div>
         </div>
         <!-- Página 2: Gastos Parceiro 2 -->
         <div class="swipe-page" data-page="2" id="page-partner2">
+            <div id="meta-restante-partner2" class="meta-restante-card" style="display: none;"></div>
             <div id="limit-alert-partner2" class="limit-alert-container"></div>
             <div class="card" id="cartao-atacadao-partner2">
                 <div class="card-title"><i class="fas fa-credit-card"></i> Cartão Atacadão</div>
@@ -1524,6 +1558,11 @@
 <script>
     // ==================== LISTA DE MELHORIAS ====================
     const appImprovements = [
+        {
+            version: "v2.19",
+            date: "26/07/2026",
+            description: "📊 Nas páginas 1 e 2, card mostrando o valor restante para bater a meta mensal (limite de gastos) de cada parceiro, com alerta se ultrapassado."
+        },
         {
             version: "v2.18",
             date: "20/07/2026",
@@ -3280,6 +3319,68 @@
         }
     }
 
+    // ==================== RENDER META RESTANTE (v2.19) ====================
+    function renderMetaRestante(partnerKey) {
+        const container = document.getElementById(`meta-restante-${partnerKey}`);
+        if (!container) return;
+
+        const targetMonth = `${selectedYear}-${String(selectedMonth+1).padStart(2,'0')}`;
+        let totalGasto = 0;
+
+        allExpenses.forEach(exp => {
+            if (exp.quitado) return;
+            if (exp.installmentMonths && exp.installmentMonths.includes(targetMonth)) {
+                const { partner1, partner2 } = calculateMonthlyShare(exp);
+                totalGasto += partnerKey === 'partner1' ? partner1 : partner2;
+            }
+        });
+
+        const limite = limits[partnerKey] || 0;
+        const nome = partnerKey === 'partner1' ? partner1Name : partner2Name;
+
+        if (limite <= 0) {
+            container.style.display = 'none';
+            return;
+        }
+
+        container.style.display = 'flex';
+        const restante = limite - totalGasto;
+        const restanteFormatado = formatMoney(Math.max(0, restante));
+        const totalFormatado = formatMoney(totalGasto);
+        const limiteFormatado = formatMoney(limite);
+
+        let html = '';
+        if (restante > 0) {
+            html = `
+                <div>
+                    <i class="fas fa-bullseye" style="color: var(--primary-color);"></i>
+                    <strong>Sua meta mensal:</strong> ${limiteFormatado}
+                    <br>
+                    <span style="font-size: 0.85rem;">Gasto até o momento: ${totalFormatado}</span>
+                </div>
+                <div>
+                    <span class="restante-valor restante-ok">💰 ${restanteFormatado}</span>
+                    <span style="font-size: 0.8rem;">restantes</span>
+                </div>
+            `;
+        } else {
+            const excedido = Math.abs(restante);
+            html = `
+                <div>
+                    <i class="fas fa-exclamation-triangle" style="color: #f44336;"></i>
+                    <strong>⚠️ Meta mensal ultrapassada!</strong>
+                    <br>
+                    <span style="font-size: 0.85rem;">Limite: ${limiteFormatado} | Gasto: ${totalFormatado}</span>
+                </div>
+                <div>
+                    <span class="restante-valor restante-ultrapassado">🚨 Excedido em ${formatMoney(excedido)}</span>
+                </div>
+            `;
+        }
+
+        container.innerHTML = html;
+    }
+
     // ==================== RENDER PARTNER EXPENSES ====================
     async function renderPartnerExpensesWithPaid(partnerKey, containerId, containerPaidId, monthYear) {
         const container = document.getElementById(containerId);
@@ -3413,6 +3514,9 @@
                 await puxarParcelas(btn.dataset.id);
             });
         });
+
+        // Atualizar o card de meta restante
+        renderMetaRestante(partnerKey);
     }
     
     // ==================== RENDER DEBTORS (MODAL) ====================
@@ -4305,8 +4409,8 @@
     function getConciergeMessage(page) {
         const msgs = {
             0: `💡 Clique no logo 🔹 para melhorias. Clique no "Total a receber" 🔹 para devedores. Veja suas metas no card "Metas do Casal".`,
-            1: `📊 Gastos pendentes e quitados de ${partner1Name}. Use "Puxar" para adiantar parcelas.`,
-            2: `📊 Gastos pendentes e quitados de ${partner2Name}. Use "Puxar" para adiantar parcelas. Cartão Atacadão no topo.`,
+            1: `📊 Gastos pendentes e quitados de ${partner1Name}. Use "Puxar" para adiantar parcelas. Veja o card de meta restante.`,
+            2: `📊 Gastos pendentes e quitados de ${partner2Name}. Use "Puxar" para adiantar parcelas. Cartão Atacadão no topo. Veja o card de meta restante.`,
             3: `➕ Adicione despesas com categoria "Cartão Atacadão 💳" e veja no painel.`,
             4: `📋 Histórico mostra todas as despesas (pendentes e quitadas).`,
             5: `💬 Mural com mensagens mais recentes no topo. Alertas de novas mensagens na página inicial.`
@@ -4603,6 +4707,7 @@
         await renderLimitAlerts();
         checkNewMessages();
         renderGoalsDashboard();
+        // Atualizar meta restante também no dashboard, mas já é chamado dentro de renderPartnerExpensesWithPaid
         if (firstLoad) { showLoading(false); firstLoad = false; }
     }
     
