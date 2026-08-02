@@ -1085,7 +1085,7 @@
         </select>
         <button id="enter-app-btn" class="btn btn-primary" style="width:100%; margin-top:16px;">Entrar no app</button>
         <div style="margin-top: 16px; font-size: 0.7rem; text-align: center;">Fatura fecha dia 2 de cada mês</div>
-        <div style="margin-top: 8px; font-size: 0.6rem; text-align: center; opacity: 0.5;">v2.20</div>
+        <div style="margin-top: 8px; font-size: 0.6rem; text-align: center; opacity: 0.5;">v2.19</div>
     </div>
 </div>
 
@@ -1189,12 +1189,6 @@
             <div id="limit-alert-partner1" class="limit-alert-container"></div>
             <div class="card"><div class="card-title"><i class="fas fa-clock"></i> Gastos pendentes de <span id="partner1-name-label"></span></div><div id="partner1-expenses-list"></div></div>
             <div class="card"><div class="card-title"><i class="fas fa-check-circle"></i> Gastos quitados de <span id="partner1-paid-label"></span></div><div id="partner1-paid-list"></div></div>
-            <!-- Botão de excluir todas as despesas do parceiro 1 -->
-            <div class="card" style="border-color: #c62828;">
-                <div class="card-title" style="color: #c62828;"><i class="fas fa-trash-alt"></i> Excluir todas as despesas de <span id="delete-partner1-name"></span></div>
-                <button id="delete-all-partner1-btn" class="btn btn-danger" style="width:100%;">🗑️ Excluir todas as despesas de <span id="delete-partner1-name-btn"></span></button>
-                <div class="info-message" style="font-size:0.7rem;">⚠️ Esta ação removerá permanentemente todas as despesas (normais, parceladas e recorrentes) deste parceiro.</div>
-            </div>
         </div>
         <!-- Página 2: Gastos Parceiro 2 -->
         <div class="swipe-page" data-page="2" id="page-partner2">
@@ -1211,12 +1205,6 @@
             </div>
             <div class="card"><div class="card-title"><i class="fas fa-clock"></i> Gastos pendentes de <span id="partner2-name-label"></span></div><div id="partner2-expenses-list"></div></div>
             <div class="card"><div class="card-title"><i class="fas fa-check-circle"></i> Gastos quitados de <span id="partner2-paid-label"></span></div><div id="partner2-paid-list"></div></div>
-            <!-- Botão de excluir todas as despesas do parceiro 2 -->
-            <div class="card" style="border-color: #c62828;">
-                <div class="card-title" style="color: #c62828;"><i class="fas fa-trash-alt"></i> Excluir todas as despesas de <span id="delete-partner2-name"></span></div>
-                <button id="delete-all-partner2-btn" class="btn btn-danger" style="width:100%;">🗑️ Excluir todas as despesas de <span id="delete-partner2-name-btn"></span></button>
-                <div class="info-message" style="font-size:0.7rem;">⚠️ Esta ação removerá permanentemente todas as despesas (normais, parceladas e recorrentes) deste parceiro.</div>
-            </div>
         </div>
         <!-- Página 3: Nova despesa -->
         <div class="swipe-page" data-page="3">
@@ -1253,12 +1241,6 @@
                 </div>
                 <div id="selectionBar" class="selection-bar" style="display:none;"><span><i class="fas fa-check-circle"></i> <span id="selectedCount">0</span> selecionada(s)</span><div style="display: flex; gap: 8px;"><button id="selectAllBtn" class="btn btn-secondary"><i class="fas fa-check-double"></i> Todos</button><button id="deleteSelectedBtn" class="btn btn-danger"><i class="fas fa-trash-alt"></i> Excluir</button></div></div>
                 <div style="overflow-x: auto;"><table class="history-table" id="historyTable"><thead><tr><th style="width:30px"><input type="checkbox" id="headerCheckbox" style="width:16px;height:16px;"></th><th>Descrição / Detalhes</th><th>Valor parcela atual</th><th>Data parcela</th><th>Pagador</th><th>Status</th><th>Ações</th></tr></thead><tbody id="tabela-historico"></tbody></table></div>
-            </div>
-            <!-- Botão de excluir todas as despesas do casal -->
-            <div class="card" style="border-color: #c62828; margin-top: 16px;">
-                <div class="card-title" style="color: #c62828;"><i class="fas fa-trash-alt"></i> Excluir todas as despesas do casal</div>
-                <button id="delete-all-expenses-btn" class="btn btn-danger" style="width:100%;">🗑️ Excluir TODAS as despesas do casal</button>
-                <div class="info-message" style="font-size:0.7rem;">⚠️ Esta ação removerá permanentemente todas as despesas (normais, parceladas e recorrentes) de ambos os parceiros, incluindo templates de recorrência.</div>
             </div>
         </div>
         <!-- Página 5: Mural -->
@@ -1576,11 +1558,6 @@
 <script>
     // ==================== LISTA DE MELHORIAS ====================
     const appImprovements = [
-        {
-            version: "v2.20",
-            date: "28/07/2026",
-            description: "🗑️ Adicionado botões de exclusão em massa: (1) Excluir todas as despesas de cada parceiro individualmente (páginas 1 e 2). (2) Excluir todas as despesas do casal (página 4 - Histórico)."
-        },
         {
             version: "v2.19",
             date: "26/07/2026",
@@ -2487,151 +2464,6 @@
         }
     }
     
-    // ==================== EXCLUSÃO EM MASSA ====================
-    // Função auxiliar para dividir array em chunks
-    function chunkArray(arr, size) {
-        const chunks = [];
-        for (let i = 0; i < arr.length; i += size) {
-            chunks.push(arr.slice(i, i + size));
-        }
-        return chunks;
-    }
-
-    // Excluir todas as despesas de um parceiro específico
-    async function deleteAllPartnerExpenses(partnerKey) {
-        const nome = partnerKey === 'partner1' ? partner1Name : partner2Name;
-        const result = await Swal.fire({
-            title: `⚠️ Excluir todas as despesas de ${nome}?`,
-            text: `Isso removerá permanentemente todas as despesas (normais, parceladas e recorrentes) de ${nome}, incluindo templates de recorrência. Esta ação é irreversível!`,
-            icon: 'warning',
-            showCancelButton: true,
-            confirmButtonColor: '#c62828',
-            confirmButtonText: 'Sim, excluir tudo',
-            cancelButtonText: 'Cancelar',
-            input: 'text',
-            inputLabel: `Digite "EXCLUIR" para confirmar`,
-            inputValidator: (value) => {
-                if (value !== 'EXCLUIR') {
-                    return 'Digite EXCLUIR para confirmar';
-                }
-            }
-        });
-        if (!result.isConfirmed) return;
-
-        showLoading(true);
-        try {
-            // Buscar despesas onde paidBy == partnerKey
-            const expensesSnap = await expensesRef.where('paidBy', '==', partnerKey).get();
-            // Buscar templates de recorrência onde paidBy == partnerKey
-            const templatesSnap = await recurringRef.where('paidBy', '==', partnerKey).get();
-            const templateIds = templatesSnap.docs.map(doc => doc.id);
-            // Buscar controles de recorrência associados a esses templates
-            let controlSnap = { docs: [] };
-            if (templateIds.length > 0) {
-                // Firestore 'in' query limit 10, então dividir em chunks
-                const chunks = chunkArray(templateIds, 10);
-                const controlDocs = [];
-                for (const chunk of chunks) {
-                    const snap = await recurringControlRef.where('templateId', 'in', chunk).get();
-                    snap.forEach(doc => controlDocs.push(doc));
-                }
-                controlSnap = { docs: controlDocs };
-            }
-
-            // Excluir em lotes de 500
-            const allDocs = [
-                ...expensesSnap.docs,
-                ...templatesSnap.docs,
-                ...controlSnap.docs
-            ];
-
-            if (allDocs.length === 0) {
-                Swal.fire('Nenhuma despesa encontrada para excluir.', '', 'info');
-                showLoading(false);
-                return;
-            }
-
-            // Processar em lotes
-            const batchSize = 500;
-            for (let i = 0; i < allDocs.length; i += batchSize) {
-                const batch = db.batch();
-                const chunk = allDocs.slice(i, i + batchSize);
-                chunk.forEach(doc => batch.delete(doc.ref));
-                await batch.commit();
-            }
-
-            await addNotification('all_partner_expenses_deleted', `excluiu todas as despesas de ${nome}`);
-            Swal.fire('Excluídas!', `Todas as despesas de ${nome} foram removidas.`, 'success');
-            debouncedUpdateDashboard();
-        } catch (error) {
-            console.error(error);
-            Swal.fire('Erro', 'Não foi possível excluir as despesas.', 'error');
-        } finally {
-            showLoading(false);
-        }
-    }
-
-    // Excluir todas as despesas do casal (todos os parceiros)
-    async function deleteAllExpenses() {
-        const result = await Swal.fire({
-            title: '⚠️ Excluir TODAS as despesas do casal?',
-            text: 'Isso removerá permanentemente todas as despesas (normais, parceladas e recorrentes) de ambos os parceiros, incluindo templates de recorrência. Esta ação é irreversível!',
-            icon: 'warning',
-            showCancelButton: true,
-            confirmButtonColor: '#c62828',
-            confirmButtonText: 'Sim, excluir tudo',
-            cancelButtonText: 'Cancelar',
-            input: 'text',
-            inputLabel: 'Digite "EXCLUIR" para confirmar',
-            inputValidator: (value) => {
-                if (value !== 'EXCLUIR') {
-                    return 'Digite EXCLUIR para confirmar';
-                }
-            }
-        });
-        if (!result.isConfirmed) return;
-
-        showLoading(true);
-        try {
-            // Buscar todas as despesas
-            const expensesSnap = await expensesRef.get();
-            // Buscar todos os templates
-            const templatesSnap = await recurringRef.get();
-            // Buscar todos os controles
-            const controlSnap = await recurringControlRef.get();
-
-            const allDocs = [
-                ...expensesSnap.docs,
-                ...templatesSnap.docs,
-                ...controlSnap.docs
-            ];
-
-            if (allDocs.length === 0) {
-                Swal.fire('Nenhuma despesa encontrada para excluir.', '', 'info');
-                showLoading(false);
-                return;
-            }
-
-            // Processar em lotes
-            const batchSize = 500;
-            for (let i = 0; i < allDocs.length; i += batchSize) {
-                const batch = db.batch();
-                const chunk = allDocs.slice(i, i + batchSize);
-                chunk.forEach(doc => batch.delete(doc.ref));
-                await batch.commit();
-            }
-
-            await addNotification('all_expenses_deleted', 'excluiu todas as despesas do casal');
-            Swal.fire('Excluídas!', 'Todas as despesas do casal foram removidas.', 'success');
-            debouncedUpdateDashboard();
-        } catch (error) {
-            console.error(error);
-            Swal.fire('Erro', 'Não foi possível excluir as despesas.', 'error');
-        } finally {
-            showLoading(false);
-        }
-    }
-
     // ==================== SALVAR DESPESA ====================
     async function saveExpense() {
         const descricao = document.getElementById('descricao').value.trim();
@@ -2972,11 +2804,6 @@
         document.getElementById('income-name2').innerText = partner2Name;
         document.getElementById('closing-name1').innerText = partner1Name;
         document.getElementById('closing-name2').innerText = partner2Name;
-        // Atualizar nomes nos botões de exclusão
-        document.getElementById('delete-partner1-name').innerText = partner1Name;
-        document.getElementById('delete-partner1-name-btn').innerText = partner1Name;
-        document.getElementById('delete-partner2-name').innerText = partner2Name;
-        document.getElementById('delete-partner2-name-btn').innerText = partner2Name;
         updateNavNames();
         const paidBy = document.getElementById('paid-by');
         if(paidBy) { paidBy.options[0].text = partner1Name; paidBy.options[1].text = partner2Name; }
@@ -5105,11 +4932,6 @@
         });
         
         document.getElementById('add-goal-btn-settings')?.addEventListener('click', addGoalSettings);
-
-        // Eventos dos botões de exclusão em massa
-        document.getElementById('delete-all-partner1-btn')?.addEventListener('click', () => deleteAllPartnerExpenses('partner1'));
-        document.getElementById('delete-all-partner2-btn')?.addEventListener('click', () => deleteAllPartnerExpenses('partner2'));
-        document.getElementById('delete-all-expenses-btn')?.addEventListener('click', deleteAllExpenses);
         
         document.addEventListener('keydown', function(e) {
             if (e.key === 'Escape') {
