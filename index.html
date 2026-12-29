@@ -465,9 +465,13 @@
         @keyframes conciergePulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.1); } }
         .auth-seal { font-size:0.62rem; font-weight:700; padding:2px 7px; border-radius:10px; background:rgba(46,125,50,.92); color:#fff; display:none; box-shadow:0 2px 6px rgba(0,0,0,.3); }
         .auth-seal.alerta { background:rgba(230,81,0,.94); cursor:pointer; }
-        .sessao-card { position: fixed; left: 50%; transform: translateX(-50%); bottom: 96px; z-index: 220; width: min(340px, calc(100vw - 28px)); background: var(--card-bg, #1e1e2e); color: inherit; border: 1px solid rgba(233,30,99,0.5); border-radius: 18px; box-shadow: 0 10px 32px rgba(0,0,0,0.45); padding: 14px; display: none; }
-        .sessao-card strong { display: block; font-size: 0.92rem; margin-bottom: 4px; }
-        .sessao-card p { font-size: 0.78rem; opacity: 0.85; margin: 0 0 10px; }
+        /* v12: tela cheia exclusiva de senha; nada do app aparece atras */
+        .sessao-card { position: fixed; inset: 0; z-index: 9999; width: 100%; height: 100dvh; background: #0a0a0a; color: #fff; padding: 20px; box-sizing: border-box; display: none; align-items: center; justify-content: center; }
+        .sessao-inner { width: min(400px, 100%); background: rgba(17,17,17,0.92); border: 1px solid rgba(233,30,99,0.55); border-radius: 32px; box-shadow: 0 12px 36px rgba(233,30,99,0.28); padding: 28px 22px; text-align: center; }
+        .sessao-inner .sessao-icone { font-size: 2.2rem; display: block; margin-bottom: 10px; }
+        .sessao-card strong { display: block; font-size: 1.25rem; margin-bottom: 8px; }
+        .sessao-card p { font-size: 0.88rem; opacity: 0.88; margin: 0 0 14px; line-height: 1.45; }
+        .sessao-verificando { font-size: 0.95rem; opacity: 0.9; }
         .sessao-card input { width: 100%; box-sizing: border-box; margin-bottom: 8px; }
         .sessao-card .sessao-erro { display: none; font-size: 0.78rem; color: #ff7043; margin: 0 0 8px; opacity: 1; }
         .sessao-card .sessao-acoes { display: flex; gap: 8px; }
@@ -1603,17 +1607,22 @@
 
 <div class="concierge-container" id="conciergeContainer" style="display:none;"><span class="auth-seal" id="authSeal" title=""></span><div class="concierge-bubble" id="conciergeBubble" style="display: none;"><button class="concierge-close" id="conciergeClose" title="Fechar dica" aria-label="Fechar dica">×</button><span id="conciergeMessage"></span></div><div class="concierge-avatar" id="conciergeAvatar" title="Dicas do ciclo (toque para outra)"><i class="fas fa-robot"></i><span class="concierge-badge" id="conciergeBadge"></span></div></div>
 
-<div class="sessao-card" id="sessaoCard" role="dialog" aria-label="Ativar sessao segura">
+<div class="sessao-card" id="sessaoCard" role="dialog" aria-modal="true" aria-label="Ativar sessao segura">
+  <div class="sessao-inner">
+    <span class="sessao-icone">🔑</span>
+    <div class="sessao-verificando" id="sessaoVerificando">Entrando<span id="sessaoNomeVerificando"></span>...</div>
+    <div id="sessaoForm" style="display:none;">
     <strong>🔒 Ativar sessão segura</strong>
-    <p>Para proteger os dados de vocês, confirme a senha do Cash Casal de <span id="sessaoEmail"></span>. É uma vez só neste aparelho; a senha não fica salva.</p>
+    <p>Olá<span id="sessaoNome"></span>! Para proteger os dados de vocês, crie ou confirme a senha do Cash Casal de <span id="sessaoEmail"></span>. É uma vez só neste aparelho; a senha não fica salva. O app abre logo em seguida.</p>
     <input type="password" id="sessaoSenha" placeholder="Senha do Cash Casal" autocomplete="current-password">
     <p class="sessao-erro" id="sessaoErro"></p>
-    <p class="sessao-erro" id="sessaoInfo" style="color:#2e7d32;"></p>
+    <p class="sessao-erro" id="sessaoInfo" style="color:#66bb6a;"></p>
     <div class="sessao-acoes">
-        <button class="btn" id="sessaoEntrar" type="button">Entrar</button>
-        <button class="btn btn-secondary" id="sessaoDepois" type="button">Agora não</button>
+        <button class="btn btn-primary" id="sessaoEntrar" type="button" style="width:100%;">Entrar</button>
     </div>
-    <p style="margin:8px 0 0; font-size:0.85rem;">Ainda não tem senha? <a href="#" id="sessaoCriarSenha">Criar minha senha</a></p>
+    <p style="margin:14px 0 0; font-size:0.9rem;">Ainda não tem senha? <a href="#" id="sessaoCriarSenha">Criar minha senha</a></p>
+    </div>
+  </div>
 </div>
 
 <button class="puck-chat-btn" id="puckChatBtn" style="display:none;" title="Conversar com o Puck" aria-label="Conversar com o Puck">🐱<span class="puck-chat-badge" id="puckChatBadge"></span></button>
@@ -5531,8 +5540,8 @@
     //    a sessao web por nenhum dos dois caminhos; nesse caso nao tentamos
     //    (evita erro inutil) e o selo mostra "sessao local" = precisamos de
     //    custom token emitido por servidor/Cloud Function para trancar regras.
-    // Falha em qualquer caminho NUNCA bloqueia o app: identidade mapeada segue.
-    let loginNativo = null, loginNativoAplicado = false;
+    // v12: sem sessao segura o app nao abre; tela cheia de senha (sem dispensa).
+    let loginNativo = null;
     window.__cashCasalAuthDiag = { estado: 'aguardando-login', metodo: null, erro: null, emissor: null };
     const EMAILS_CASAL = { 'wagner.andrea2014@gmail.com': ['Wagner','Andrea','Wagner'],
                            'andrea.wagner.victor@gmail.com': ['Wagner','Andrea','Andrea'] };
@@ -5547,7 +5556,6 @@
             selo.classList.remove('alerta');
             selo.title = 'Sessao web autenticada: ' + user.email + ' (' + (d.metodo || 'auth') + ')';
             selo.style.display = 'inline-block';
-            if (typeof esconderCartaoSenha === 'function') esconderCartaoSenha();
         } else if (loginNativo) {
             if (d.estado === 'sessao-segura') d.estado = 'sessao-local';
             selo.textContent = '\u26A0\uFE0F sess\u00E3o local';
@@ -5566,8 +5574,8 @@
     }
     async function autenticarSessaoWeb(email, token) {
         const d = window.__cashCasalAuthDiag;
-        if (!token) { d.estado = 'sem-token'; d.erro = 'ponte nao enviou token'; console.warn('[CashCasal auth]', d); atualizarSeloAuth(); talvezMostrarCartaoSenha(); return; }
-        if (!window.firebase || !firebase.auth) { d.estado = 'sem-firebase-auth'; console.warn('[CashCasal auth]', d); atualizarSeloAuth(); talvezMostrarCartaoSenha(); return; }
+        if (!token) { d.estado = 'sem-token'; d.erro = 'ponte nao enviou token'; console.warn('[CashCasal auth]', d); atualizarSeloAuth(); return; }
+        if (!window.firebase || !firebase.auth) { d.estado = 'sem-firebase-auth'; console.warn('[CashCasal auth]', d); atualizarSeloAuth(); return; }
         d.emissor = emissorDoToken(token);
         try {
             if (d.emissor && d.emissor.indexOf('accounts.google.com') !== -1) {
@@ -5583,7 +5591,6 @@
                 d.erro = 'token e ID token Firebase; precisa custom token de servidor';
                 console.warn('[CashCasal auth] sessao web nao autenticada:', d);
                 atualizarSeloAuth();
-                talvezMostrarCartaoSenha();
                 return;
             }
             const user = firebase.auth().currentUser;
@@ -5601,41 +5608,42 @@
             console.warn('[CashCasal auth] falha (app segue com identidade local):', d);
         }
         atualizarSeloAuth();
-        if (!sessaoSeguraOk()) talvezMostrarCartaoSenha();
     }
     // ===== v9: senha unica para sessao web segura (e-mail/senha ja existe) =====
     // So aparece com ponte LOGIN:: (loginNativo) e sessao web local; no
     // navegador sem ponte nunca aparece. Senha nunca e salva: quem persiste
     // e a sessao do Firebase Auth (persistencia LOCAL).
-    let sessaoCardAgendado = false, sessaoCardMostrado = false;
+    let sessaoCardMostrado = false;
+    let appLiberado = false, appInicializado = false, loginDados = null;
+    let authInicialPronto = false; const authInicialEspera = [];
+    function aguardarAuthInicial() {
+        if (authInicialPronto || !window.firebase || !firebase.auth) return Promise.resolve();
+        return new Promise(r => authInicialEspera.push(r));
+    }
     function sessaoSeguraOk() {
         const user = (window.firebase && firebase.auth) ? firebase.auth().currentUser : null;
         return !!(user && loginNativo && (user.email || '').toLowerCase() === (loginNativo.email || '').toLowerCase());
     }
-    function mostrarCartaoSenhaAgora() {
-        if (!loginNativo || sessaoSeguraOk()) return;
+    // v12: com login nativo a pagina de nomes nunca aparece e o app so e
+    // liberado com sessao segura; ate la, tela cheia exclusiva (sem dados).
+    function mostrarGateSessao(modo) { // modo: 'verificando' | 'senha'
         const card = document.getElementById('sessaoCard');
         if (!card) return;
-        document.getElementById('sessaoEmail').textContent = loginNativo.email;
-        document.getElementById('sessaoErro').style.display = 'none';
-        card.style.display = 'block';
-        card.style.zIndex = '9999';
+        document.getElementById('login-container').style.display = 'none';
+        const nome = loginDados ? ', ' + loginDados[2] : '';
+        document.getElementById('sessaoNomeVerificando').textContent = nome;
+        document.getElementById('sessaoNome').textContent = nome;
+        if (loginNativo) document.getElementById('sessaoEmail').textContent = loginNativo.email;
+        document.getElementById('sessaoVerificando').style.display = (modo === 'senha') ? 'none' : 'block';
+        document.getElementById('sessaoForm').style.display = (modo === 'senha') ? 'block' : 'none';
+        if (modo === 'senha') document.getElementById('sessaoErro').style.display = 'none';
+        card.style.display = 'flex';
         sessaoCardMostrado = true;
     }
-    function talvezMostrarCartaoSenha(forcar) {
-        if (!loginNativo || sessaoSeguraOk()) return;
-        if (forcar) { mostrarCartaoSenhaAgora(); return; }
-        if (sessaoCardMostrado || sessaoCardAgendado) return;
-        if (!window.firebase || !firebase.auth) return;
-        sessaoCardAgendado = true;
-        setTimeout(() => {
-            sessaoCardAgendado = false;
-            if (!loginNativo || sessaoSeguraOk() || sessaoCardMostrado) return;
-            const chave = 'puck_sessao_senha_dispensado_v11_' + (loginNativo.email || '').toLowerCase();
-            const ate = parseInt(localStorage.getItem(chave) || '0', 10);
-            if (ate && Date.now() < ate) return;
-            mostrarCartaoSenhaAgora();
-        }, 1500);
+    function mostrarCartaoSenhaAgora() { mostrarGateSessao('senha'); }
+    function talvezMostrarCartaoSenha() {
+        if (!loginNativo || sessaoSeguraOk() || appLiberado) return;
+        mostrarGateSessao('senha');
     }
     function esconderCartaoSenha() {
         sessaoCardMostrado = false;
@@ -5643,6 +5651,26 @@
         if (card) card.style.display = 'none';
         const inp = document.getElementById('sessaoSenha');
         if (inp) inp.value = '';
+    }
+    function liberarApp() {
+        if (appLiberado || !loginNativo || !loginDados || !sessaoSeguraOk()) return;
+        appLiberado = true;
+        esconderCartaoSenha();
+        document.getElementById('login-container').style.display = 'none';
+        if (!appInicializado) {
+            appInicializado = true;
+            initApp();
+        } else {
+            // Reentrada apos sair (mesma pagina): atualiza quem esta usando.
+            partner1Name = loginDados[0]; partner2Name = loginDados[1];
+            currentPartnerId = (loginDados[2] === loginDados[0]) ? 'partner1' : 'partner2';
+            updateUIWithNames();
+            document.getElementById('app-container').style.display = 'flex';
+            document.getElementById('conciergeContainer').style.display = 'flex';
+            document.getElementById('puckChatBtn').style.display = 'flex';
+            updateDashboard();
+        }
+        atualizarSeloAuth();
     }
     let sessaoModoCriarConta = false;
     async function criarSenhaPorEmail() {
@@ -5662,7 +5690,7 @@
                 infoEl.textContent = 'Esse e-mail ainda não tem conta no Cash Casal. Digite uma senha nova no campo acima e toque em "Criar conta com essa senha".';
                 infoEl.style.display = 'block';
             } else {
-                erroEl.textContent = 'Não consegui enviar o link agora. Tente de novo ou toque em "Agora não".';
+                erroEl.textContent = 'Não consegui enviar o link agora. Tente de novo.';
                 erroEl.style.display = 'block';
             }
             console.warn('[CashCasal auth] falha criar senha:', code || e);
@@ -5687,9 +5715,8 @@
             }
             const d = window.__cashCasalAuthDiag;
             d.metodo = 'email-senha'; d.erro = null;
-            localStorage.removeItem('puck_sessao_senha_dispensado_v11_' + (loginNativo.email || '').toLowerCase());
-            esconderCartaoSenha();
             atualizarSeloAuth();
+            liberarApp();
             console.info('[CashCasal auth] sessao segura via email-senha');
         } catch (e) {
             const code = (e && e.code) ? String(e.code) : '';
@@ -5703,39 +5730,42 @@
                 'auth/network-request-failed': 'Sem conexao. Tente de novo quando a internet voltar.'
             };
             if (code === 'auth/user-not-found') sessaoModoCriarConta = true;
-            erroEl.textContent = (msgs[code] || 'Nao consegui entrar agora. O app continua funcionando; tente de novo ou toque em "Agora nao".');
+            erroEl.textContent = (msgs[code] || 'Nao consegui entrar agora. Tente de novo.');
             erroEl.style.display = 'block';
             console.warn('[CashCasal auth] falha email-senha:', code || e);
-            // App NAO bloqueia: cartao fica para nova tentativa ou dispensa.
+            // v12: app segue bloqueado na tela de senha ate sessao segura.
         } finally {
             btn.disabled = false; btn.textContent = sessaoModoCriarConta ? 'Criar conta com essa senha' : 'Entrar';
         }
     }
-    function dispensarCartaoSenha() {
-        if (loginNativo) {
-            localStorage.setItem('puck_sessao_senha_dispensado_v11_' + (loginNativo.email || '').toLowerCase(),
-                String(Date.now() + 7 * 24 * 60 * 60 * 1000));
-        }
-        esconderCartaoSenha();
-    }
-    function aplicarLoginNativo(email, uid, token) {
+    async function aplicarLoginNativo(email, uid, token) {
         const dados = EMAILS_CASAL[(email || '').toLowerCase()];
         if (!dados) { Swal.fire('Sem acesso', 'Esta conta Google nao tem acesso ao Cash Casal.', 'error'); return; }
+        const mesmoUsuario = loginNativo && (loginNativo.email || '').toLowerCase() === (email || '').toLowerCase();
         loginNativo = { email, uid, temToken: !!token };
-        autenticarSessaoWeb(email, token);
-        if (loginNativoAplicado) { atualizarSeloAuth(); return; }
-        loginNativoAplicado = true;
+        loginDados = dados;
         document.getElementById('name1').value = dados[0];
         document.getElementById('name2').value = dados[1];
         updateUserSelect();
         document.getElementById('current-user-select').value = dados[2];
-        initApp();
+        if (appLiberado && mesmoUsuario) { atualizarSeloAuth(); return; }
+        // v12: pula a pagina Wagner/Andrea; tela cheia neutra enquanto
+        // confere a sessao, senha se precisar, app direto se ja segura.
+        mostrarGateSessao('verificando');
+        const conferir = autenticarSessaoWeb(email, token);
+        // Da tempo de a sessao persistida restaurar (onAuthStateChanged
+        // libera sozinho se conferir) sem travar se a rede demorar.
+        await Promise.race([Promise.all([conferir, aguardarAuthInicial()]), new Promise(r => setTimeout(r, 6000))]);
+        if (sessaoSeguraOk()) liberarApp();
+        else if (!appLiberado) mostrarGateSessao('senha');
         atualizarSeloAuth();
-        talvezMostrarCartaoSenha();
     }
     function iniciarPonteLogin() {
         const ponte = window.Kodular || window.AppInventor;
-        if (!ponte || typeof ponte.setWebViewString !== 'function') return;
+        if (!ponte || typeof ponte.setWebViewString !== 'function') return; // navegador: fluxo manual
+        // v12: dentro do app, a pagina de nomes/selecao nunca aparece.
+        document.getElementById('login-container').style.display = 'none';
+        mostrarGateSessao('verificando');
         ponte.setWebViewString('PRONTO::');
         setInterval(() => {
             try {
@@ -5751,6 +5781,10 @@
     async function logout() {
         const ponte = window.Kodular || window.AppInventor;
         try { if (firebase.auth) await firebase.auth().signOut(); } catch (e) {}
+        loginNativo = null; loginDados = null; appLiberado = false;
+        document.getElementById('app-container').style.display = 'none';
+        document.getElementById('conciergeContainer').style.display = 'none';
+        document.getElementById('puckChatBtn').style.display = 'none';
         localStorage.removeItem('couple_last_user');
         if (ponte && typeof ponte.setWebViewString === 'function') ponte.setWebViewString('SAIR::');
         else location.reload();
@@ -5807,7 +5841,6 @@
     document.getElementById('logoutBtn').addEventListener('click', logout);
     document.getElementById('sessaoEntrar')?.addEventListener('click', entrarComSenhaSessao);
     document.getElementById('authSeal')?.addEventListener('click', () => { if (loginNativo && !sessaoSeguraOk()) talvezMostrarCartaoSenha(true); });
-    document.getElementById('sessaoDepois')?.addEventListener('click', dispensarCartaoSenha);
     document.getElementById('sessaoCriarSenha')?.addEventListener('click', (e) => { e.preventDefault(); criarSenhaPorEmail(); });
     document.getElementById('sessaoSenha')?.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); entrarComSenhaSessao(); } });
     document.getElementById('add-expense-btn').addEventListener('click', saveExpense);
@@ -5864,7 +5897,10 @@
     document.getElementById('name1').addEventListener('input', updateUserSelect);
     document.getElementById('name2').addEventListener('input', updateUserSelect);
     loadSavedLogin();
-    if (window.firebase && firebase.auth) firebase.auth().onAuthStateChanged(() => { atualizarSeloAuth(); if (loginNativo && !sessaoSeguraOk()) talvezMostrarCartaoSenha(); });
+    if (window.firebase && firebase.auth) firebase.auth().onAuthStateChanged(() => {
+        authInicialPronto = true; authInicialEspera.splice(0).forEach(r => r());
+        atualizarSeloAuth(); if (loginNativo && sessaoSeguraOk()) liberarApp();
+    });
     iniciarPonteLogin();
     if (document.getElementById('name1').value.trim() && document.getElementById('name2').value.trim()) updateUserSelect();
 </script>
