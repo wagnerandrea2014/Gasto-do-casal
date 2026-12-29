@@ -5479,7 +5479,49 @@
         firstLoad = false;
     }
     
-    function logout() { location.reload(); }
+    // ===== LOGIN NATIVO (app Kodular) =====
+    // O token vindo do componente nativo e o ID token do Firebase Auth,
+    // NAO o ID token do Google: nao serve para GoogleAuthProvider.credential().
+    // Por isso ele nao autentica a sessao web; serve so como prova de sessao
+    // nativa. Regras do Firestore exigindo auth so depois de um fluxo web
+    // (popup no navegador ou custom token via servidor).
+    let loginNativo = null, loginNativoAplicado = false;
+    const EMAILS_CASAL = { 'wagner.andrea2014@gmail.com': ['Wagner','Andrea','Wagner'],
+                           'andrea.wagner.victor@gmail.com': ['Wagner','Andrea','Andrea'] };
+    function aplicarLoginNativo(email, uid, token) {
+        const dados = EMAILS_CASAL[(email || '').toLowerCase()];
+        if (!dados) { Swal.fire('Sem acesso', 'Esta conta Google nao tem acesso ao Cash Casal.', 'error'); return; }
+        loginNativo = { email, uid, temToken: !!token };
+        if (loginNativoAplicado) return;
+        loginNativoAplicado = true;
+        document.getElementById('name1').value = dados[0];
+        document.getElementById('name2').value = dados[1];
+        updateUserSelect();
+        document.getElementById('current-user-select').value = dados[2];
+        initApp();
+    }
+    function iniciarPonteLogin() {
+        const ponte = window.Kodular || window.AppInventor;
+        if (!ponte || typeof ponte.setWebViewString !== 'function') return;
+        ponte.setWebViewString('PRONTO::');
+        setInterval(() => {
+            try {
+                const v = ponte.getWebViewString ? ponte.getWebViewString() : '';
+                if (v && v.indexOf('LOGIN::') === 0) {
+                    const partes = v.substring(7).split('|');
+                    ponte.setWebViewString('');
+                    aplicarLoginNativo(partes[0], partes[1], partes[2]);
+                }
+            } catch (e) { /* ponte indisponivel */ }
+        }, 500);
+    }
+    async function logout() {
+        const ponte = window.Kodular || window.AppInventor;
+        try { if (firebase.auth) await firebase.auth().signOut(); } catch (e) {}
+        localStorage.removeItem('couple_last_user');
+        if (ponte && typeof ponte.setWebViewString === 'function') ponte.setWebViewString('SAIR::');
+        else location.reload();
+    }
     function updateUserSelect() {
         const n1 = document.getElementById('name1').value.trim();
         const n2 = document.getElementById('name2').value.trim();
@@ -5584,6 +5626,7 @@
     document.getElementById('name1').addEventListener('input', updateUserSelect);
     document.getElementById('name2').addEventListener('input', updateUserSelect);
     loadSavedLogin();
+    iniciarPonteLogin();
     if (document.getElementById('name1').value.trim() && document.getElementById('name2').value.trim()) updateUserSelect();
 </script>
 </body>
