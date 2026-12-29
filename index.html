@@ -4774,7 +4774,11 @@
 
     // ==================== PONTE NATIVA: marcos de limite (Kodular) ====================
     // No app Android (WebViewer Kodular) avisa 80/90/100% do limite do parceiro
-    // logado neste aparelho, uma vez por marco/ciclo. No navegador, nada acontece.
+    // logado neste aparelho. Reenvia os marcos cruzados a cada carregamento/
+    // atualizacao de dados, SEM bloquear por localStorage: se a primeira ponte
+    // sair antes de o usuario aceitar a permissao de notificacao, o aviso nao
+    // se perde. Nao duplica na bandeja porque cada marco usa NumberID fixo
+    // (codigo) e a notificacao nova substitui a anterior. No navegador, nada.
     function checkLimitMilestonesBridge() {
         try {
             if (!currentPartnerId) return;
@@ -4783,13 +4787,10 @@
             const st = getCycleStats();
             const eu = currentPartnerId === 'partner2' ? st.partner2 : st.partner1;
             if (eu.limite <= 0 || eu.pct === null) return;
-            const storageKey = `puck_limites_avisados_${st.cycle}_${currentPartnerId}`;
-            let avisados = [];
-            try { avisados = JSON.parse(localStorage.getItem(storageKey) || '[]'); } catch (e) { avisados = []; }
-            const novos = [80, 90, 100].filter(m => eu.pct >= m && !avisados.includes(m));
-            if (!novos.length) return;
+            const cruzados = [80, 90, 100].filter(m => eu.pct >= m);
+            if (!cruzados.length) return;
             // Payload posicional [codigo, titulo, texto] (blocos Kodular: select list item)
-            const payload = novos.map(m => [
+            const payload = cruzados.map(m => [
                 700000 + (currentPartnerId === 'partner2' ? 2000 : 1000) + m,
                 'Cash Casal',
                 m >= 100
@@ -4797,7 +4798,6 @@
                     : `${eu.nome}, você já usou ${m}% do limite do ciclo: ${formatMoney(eu.total)} de ${formatMoney(eu.limite)}. Restam ${formatMoney(Math.max(0, eu.restante))}.`
             ]);
             ponte.setWebViewString('LIMITES::' + JSON.stringify(payload));
-            localStorage.setItem(storageKey, JSON.stringify([...avisados, ...novos]));
         } catch (e) { console.warn('Ponte LIMITES falhou:', e); }
     }
 
@@ -5279,6 +5279,10 @@
     }
     
     // ==================== SWIPE E INDICADORES ====================
+    function resetPageScroll(pageIndex) {
+        const page = document.querySelectorAll('.swipe-page')[pageIndex];
+        if (page) page.scrollTop = 0;
+    }
     function setupSwipe() {
         const container = document.getElementById('swipeContainer');
         const indicators = document.getElementById('pageIndicators');
@@ -5294,7 +5298,7 @@
         const update = () => {
             const active = Math.round(container.scrollLeft / container.clientWidth);
             document.querySelectorAll('.indicator').forEach((dot, idx) => dot.classList.toggle('active', idx === active));
-            if (active !== lastActive) { lastActive = active; updateConciergeForPage(active); updateActiveNavButton(active); }
+            if (active !== lastActive) { lastActive = active; resetPageScroll(active); updateConciergeForPage(active); updateActiveNavButton(active); }
         };
         container.addEventListener('scroll', update);
         setTimeout(update, 100);
@@ -5302,6 +5306,7 @@
     function goToPage(pageIndex) {
         const container = document.getElementById('swipeContainer');
         if (container) {
+            resetPageScroll(pageIndex);
             const pageWidth = container.clientWidth;
             container.scrollTo({ left: pageWidth * pageIndex, behavior: 'smooth' });
         }
