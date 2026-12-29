@@ -2110,6 +2110,7 @@
             action: action,
             description: description,
             partner: partnerName,
+            autor: partner || currentPartnerId,
             date: formattedDate,
             time: formattedTime,
             timestamp: firebase.firestore.FieldValue.serverTimestamp(),
@@ -4716,7 +4717,14 @@
         });
         if (eu.pct !== null && eu.pct < 80) msgs.push(`📊 ${eu.nome}, você está em ${Math.round(eu.pct)}% do seu limite: ${formatMoney(eu.total)} de ${formatMoney(eu.limite)}. Restam ${formatMoney(Math.max(0, eu.restante))}.`);
         if (outro.pct !== null && outro.pct < 80) msgs.push(`📊 ${outro.nome} está em ${Math.round(outro.pct)}% do limite (${formatMoney(outro.total)} de ${formatMoney(outro.limite)}).`);
-        msgs.push(`🧾 Fatura prevista do ciclo: ${formatMoney(st.faturaPrevista)} — fecha em ${st.diasRestantes} dia(s), no dia 2.`);
+        msgs.push(`🧾 Fatura prevista do ciclo: ${formatMoney(st.faturaPrevista)} — fecha em ${st.diasRestantes} dia(s), no dia 2, e vence dia 10 (Nubank).`);
+        { // Aviso de vencimento (dia 10) da fatura fechada
+            const hoje = parseLocalDateToDate(getCurrentDateRecife());
+            let venc = new Date(hoje.getFullYear(), hoje.getMonth(), 10);
+            if (hoje > venc) venc = new Date(hoje.getFullYear(), hoje.getMonth() + 1, 10);
+            const diasVenc = Math.round((venc - hoje) / 86400000);
+            if (diasVenc <= 3) msgs.unshift(`💳 Atenção: a fatura do Nubank vence dia 10 — ${diasVenc === 0 ? 'é hoje!' : `faltam ${diasVenc} dia(s)`}. Não deixa pra última hora pra não pagar juros.`);
+        }
         if (eu.limite > 0) {
             const gastoDia = eu.total / st.diasDecorridos;
             const permitidoDia = eu.limite / st.diasCiclo;
@@ -4780,17 +4788,50 @@
             try { avisados = JSON.parse(localStorage.getItem(storageKey) || '[]'); } catch (e) { avisados = []; }
             const novos = [80, 90, 100].filter(m => eu.pct >= m && !avisados.includes(m));
             if (!novos.length) return;
-            const payload = novos.map(m => ({
-                codigo: 700000 + (currentPartnerId === 'partner2' ? 2000 : 1000) + m,
-                titulo: 'Cash Casal',
-                texto: m >= 100
-                    ? `${eu.nome}, você atingiu o limite do ciclo: ${formatMoney(eu.total)} de ${formatMoney(eu.limite)}. Hora de frear até o fechamento (dia 2).`
-                    : `${eu.nome}, você já usou ${m}% do limite do ciclo: ${formatMoney(eu.total)} de ${formatMoney(eu.limite)}. Restam ${formatMoney(Math.max(0, eu.restante))}.`,
-                percentual: m
-            }));
+            // Payload posicional [codigo, titulo, texto] (blocos Kodular: select list item)
+            const payload = novos.map(m => [
+                700000 + (currentPartnerId === 'partner2' ? 2000 : 1000) + m,
+                'Cash Casal',
+                m >= 100
+                    ? `${eu.nome}, você atingiu o limite do ciclo: ${formatMoney(eu.total)} de ${formatMoney(eu.limite)}. Hora de frear até o fechamento (dia 2, vence dia 10).`
+                    : `${eu.nome}, você já usou ${m}% do limite do ciclo: ${formatMoney(eu.total)} de ${formatMoney(eu.limite)}. Restam ${formatMoney(Math.max(0, eu.restante))}.`
+            ]);
             ponte.setWebViewString('LIMITES::' + JSON.stringify(payload));
             localStorage.setItem(storageKey, JSON.stringify([...avisados, ...novos]));
         } catch (e) { console.warn('Ponte LIMITES falhou:', e); }
+    }
+
+    // ==================== PONTE NATIVA: alteracoes do parceiro (Kodular) ====================
+    // Quando o OUTRO parceiro faz uma alteracao (colecao notifications), avisa
+    // neste aparelho via MUDANCAS::[[codigo, titulo, texto],...], uma vez por
+    // notificacao. Historico antigo nao notifica: na primeira carga marca visto.
+    let mudancasPrimeiraCarga = true;
+    function handleNotificationsBridge(snapshot) {
+        try {
+            const storageKey = 'puck_mudancas_avisadas';
+            let avisadas = [];
+            try { avisadas = JSON.parse(localStorage.getItem(storageKey) || '[]'); } catch (e) { avisadas = []; }
+            const ponte = window.Kodular || window.AppInventor;
+            const meuNome = currentPartnerId === 'partner2' ? partner2Name : partner1Name;
+            const payload = [];
+            snapshot.docChanges().forEach(change => {
+                if (change.type !== 'added') return;
+                const id = change.doc.id;
+                if (avisadas.includes(id)) return;
+                avisadas.push(id);
+                if (mudancasPrimeiraCarga) return; // historico: marca visto sem notificar
+                const d = change.doc.data() || {};
+                const doOutro = d.autor ? d.autor !== currentPartnerId : (d.partner && d.partner !== meuNome);
+                if (!doOutro || !currentPartnerId) return;
+                let h = 0; for (let i = 0; i < id.length; i++) h = ((h << 5) - h + id.charCodeAt(i)) | 0;
+                payload.push([800000 + (Math.abs(h) % 99999), 'Cash Casal', `${d.partner || 'Seu parceiro'} ${d.description || 'fez uma alteração no app'}`]);
+            });
+            mudancasPrimeiraCarga = false;
+            localStorage.setItem(storageKey, JSON.stringify(avisadas.slice(-300)));
+            if (payload.length && ponte && typeof ponte.setWebViewString === 'function') {
+                ponte.setWebViewString('MUDANCAS::' + JSON.stringify(payload));
+            }
+        } catch (e) { console.warn('Ponte MUDANCAS falhou:', e); }
     }
 
     // ==================== CHAT COM O PUCK ====================
@@ -5229,7 +5270,7 @@
         limitsRef.onSnapshot(d => { if(d.exists) { limits = d.data(); checkLimitsAndAlert(); renderLimitAlerts(); updateProfileModal(); } });
         themeRef.onSnapshot(d => { if(d.exists && d.data().primaryColor) applyPrimaryColor(d.data().primaryColor); });
         invoicesRef.onSnapshot(() => { renderInvoicesSettings(); renderLimitAlerts(); });
-        notificationsRef.onSnapshot(() => updateBellBadge());
+        notificationsRef.onSnapshot(s => { updateBellBadge(); handleNotificationsBridge(s); });
         puckChatRef.orderBy('criadoEm', 'asc').limitToLast(100).onSnapshot(s => {
             puckChatMessages = s.docs.map(d => ({ id: d.id, ...d.data() }));
             renderPuckChat();
