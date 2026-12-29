@@ -1608,10 +1608,12 @@
     <p>Para proteger os dados de vocês, confirme a senha do Cash Casal de <span id="sessaoEmail"></span>. É uma vez só neste aparelho; a senha não fica salva.</p>
     <input type="password" id="sessaoSenha" placeholder="Senha do Cash Casal" autocomplete="current-password">
     <p class="sessao-erro" id="sessaoErro"></p>
+    <p class="sessao-erro" id="sessaoInfo" style="color:#2e7d32;"></p>
     <div class="sessao-acoes">
         <button class="btn" id="sessaoEntrar" type="button">Entrar</button>
         <button class="btn btn-secondary" id="sessaoDepois" type="button">Agora não</button>
     </div>
+    <p style="margin:8px 0 0; font-size:0.85rem;">Ainda não tem senha? <a href="#" id="sessaoCriarSenha">Criar minha senha</a></p>
 </div>
 
 <button class="puck-chat-btn" id="puckChatBtn" style="display:none;" title="Conversar com o Puck" aria-label="Conversar com o Puck">🐱<span class="puck-chat-badge" id="puckChatBadge"></span></button>
@@ -5635,6 +5637,30 @@
         const inp = document.getElementById('sessaoSenha');
         if (inp) inp.value = '';
     }
+    let sessaoModoCriarConta = false;
+    async function criarSenhaPorEmail() {
+        const erroEl = document.getElementById('sessaoErro');
+        const infoEl = document.getElementById('sessaoInfo');
+        if (!loginNativo) return;
+        erroEl.style.display = 'none'; infoEl.style.display = 'none';
+        try {
+            await firebase.auth().sendPasswordResetEmail(loginNativo.email);
+            infoEl.textContent = 'Enviamos um link para ' + loginNativo.email + ' — crie a senha e volte aqui para digitar.';
+            infoEl.style.display = 'block';
+        } catch (e) {
+            const code = (e && e.code) ? String(e.code) : '';
+            if (code === 'auth/user-not-found') {
+                sessaoModoCriarConta = true;
+                document.getElementById('sessaoEntrar').textContent = 'Criar conta com essa senha';
+                infoEl.textContent = 'Esse e-mail ainda não tem conta no Cash Casal. Digite uma senha nova no campo acima e toque em "Criar conta com essa senha".';
+                infoEl.style.display = 'block';
+            } else {
+                erroEl.textContent = 'Não consegui enviar o link agora. Tente de novo ou toque em "Agora não".';
+                erroEl.style.display = 'block';
+            }
+            console.warn('[CashCasal auth] falha criar senha:', code || e);
+        }
+    }
     async function entrarComSenhaSessao() {
         const inp = document.getElementById('sessaoSenha');
         const erroEl = document.getElementById('sessaoErro');
@@ -5643,11 +5669,15 @@
         if (inp) inp.value = ''; // limpa ja; senha so vive nesta variavel
         if (!loginNativo) return;
         if (!senha) { erroEl.textContent = 'Digite a senha do Cash Casal.'; erroEl.style.display = 'block'; return; }
-        btn.disabled = true; btn.textContent = 'Entrando...';
+        btn.disabled = true; btn.textContent = sessaoModoCriarConta ? 'Criando conta...' : 'Entrando...';
         erroEl.style.display = 'none';
         try {
             await firebase.auth().setPersistence(firebase.auth.Auth.Persistence.LOCAL);
-            await firebase.auth().signInWithEmailAndPassword(loginNativo.email, senha);
+            if (sessaoModoCriarConta) {
+                await firebase.auth().createUserWithEmailAndPassword(loginNativo.email, senha);
+            } else {
+                await firebase.auth().signInWithEmailAndPassword(loginNativo.email, senha);
+            }
             const d = window.__cashCasalAuthDiag;
             d.metodo = 'email-senha'; d.erro = null;
             localStorage.removeItem('puck_sessao_senha_dispensado_' + (loginNativo.email || '').toLowerCase());
@@ -5659,16 +5689,19 @@
             const msgs = {
                 'auth/wrong-password': 'Senha incorreta. Confira e tente de novo.',
                 'auth/invalid-credential': 'Senha incorreta. Confira e tente de novo.',
-                'auth/user-not-found': 'Nao achei usuario com esse e-mail no Cash Casal.',
+                'auth/user-not-found': 'Esse e-mail ainda não tem conta. Digite uma senha nova e toque em "Criar conta com essa senha".',
+                'auth/weak-password': 'Senha muito fraca: use pelo menos 6 caracteres.',
+                'auth/email-already-in-use': 'Esse e-mail já tem conta. Use "Criar minha senha" para receber o link.',
                 'auth/too-many-requests': 'Muitas tentativas. Aguarde um pouco e tente de novo.',
                 'auth/network-request-failed': 'Sem conexao. Tente de novo quando a internet voltar.'
             };
+            if (code === 'auth/user-not-found') sessaoModoCriarConta = true;
             erroEl.textContent = (msgs[code] || 'Nao consegui entrar agora. O app continua funcionando; tente de novo ou toque em "Agora nao".');
             erroEl.style.display = 'block';
             console.warn('[CashCasal auth] falha email-senha:', code || e);
             // App NAO bloqueia: cartao fica para nova tentativa ou dispensa.
         } finally {
-            btn.disabled = false; btn.textContent = 'Entrar';
+            btn.disabled = false; btn.textContent = sessaoModoCriarConta ? 'Criar conta com essa senha' : 'Entrar';
         }
     }
     function dispensarCartaoSenha() {
@@ -5766,6 +5799,7 @@
     document.getElementById('logoutBtn').addEventListener('click', logout);
     document.getElementById('sessaoEntrar')?.addEventListener('click', entrarComSenhaSessao);
     document.getElementById('sessaoDepois')?.addEventListener('click', dispensarCartaoSenha);
+    document.getElementById('sessaoCriarSenha')?.addEventListener('click', (e) => { e.preventDefault(); criarSenhaPorEmail(); });
     document.getElementById('sessaoSenha')?.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); entrarComSenhaSessao(); } });
     document.getElementById('add-expense-btn').addEventListener('click', saveExpense);
     document.getElementById('cancel-edit-btn').addEventListener('click', clearExpenseForm);
