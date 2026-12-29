@@ -165,6 +165,21 @@ body.light-theme .mini{background:rgba(255,255,255,.88)}
 .avatar img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}
 .avatar.mini-foto{width:22px;height:22px;font-size:.62rem;vertical-align:-6px;margin-right:5px}
 #btn-perfil .avatar{width:30px;height:30px;font-size:.78rem}
+.perfil-foto-linha{display:flex;align-items:center;gap:14px}
+.perfil-foto-linha .avatar{width:72px;height:72px;font-size:1.65rem;border:2px solid var(--border-red)}
+.perfil-foto-acoes{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px}
+.perfil-foto-acoes .row{flex-wrap:nowrap}.perfil-foto-acoes .row>*{min-width:0}
+.senha-campo{position:relative}.senha-campo input{padding-right:52px}
+.senha-ver{position:absolute;right:5px;top:50%;transform:translateY(-50%);width:42px;min-height:42px;padding:0;
+  border-radius:50%;background:transparent;color:var(--muted)}
+.senha-ver:active{transform:translateY(-50%) scale(.95)}
+.conta-email{overflow-wrap:anywhere}
+.senha-acoes{display:flex;gap:8px;margin-top:8px}.senha-acoes>*{flex:1;min-width:0}
+.senha-gerada{display:none;margin-top:10px;padding:12px 14px;border-radius:var(--r-md);
+  background:rgba(46,230,168,.12);border:1px solid rgba(46,230,168,.4);color:var(--mint);
+  font-size:.88rem;overflow-wrap:anywhere}
+.senha-gerada strong{font-family:var(--display);letter-spacing:.02em;color:var(--text)}
+.senha-gerada .small{display:block;margin-top:4px;color:var(--muted)}
 .seg button .avatar{width:24px;height:24px;font-size:.65rem;vertical-align:-7px;margin-right:6px}
 .mini .valor{font-family:var(--display);font-size:1.42rem;font-weight:800;margin:8px 0 2px}
 .mini .detalhe{font-size:.78rem;color:var(--muted)}
@@ -312,6 +327,11 @@ body.light-theme .redondo{background:#fff;color:#200a0a}
       <div class="gate-info" id="sessaoInfo"></div>
       <label class="lbl" for="sessaoSenha">Senha do Cash Casal</label>
       <input type="password" id="sessaoSenha" placeholder="Sua senha" autocomplete="current-password">
+      <div class="senha-acoes">
+        <button type="button" class="btn-ghost" id="sessaoGerarSenha"><i class="fas fa-dice"></i> Gerar senha</button>
+        <button type="button" class="btn-ghost" id="sessaoCopiarSenha" disabled><i class="fas fa-copy"></i> Copiar</button>
+      </div>
+      <div class="senha-gerada" id="sessaoSenhaGerada" role="status" aria-live="polite"></div>
       <button type="submit" class="btn-primary btn-block" id="sessaoEntrar">Continuar</button>
       <button type="button" class="link-btn" id="sessaoCriarSenha">Criar minha senha / esqueci a senha</button>
       <p class="privacidade"><i class="fas fa-lock"></i><span>Só Wagner e Andrea têm acesso. Sua senha não fica salva no aparelho.</span></p>
@@ -632,6 +652,8 @@ body.light-theme .redondo{background:#fff;color:#200a0a}
    Pontes Kodular: PRONTO:: LOGIN::email|uid|token[|photoUrl] SAIR:: SAIRAPP::
    VOLTAR:: LIMITES::[[codigo,titulo,texto]] MUDANCAS::[[codigo,titulo,texto]] */
 const appImprovements = [
+  { version:'Senha', date:'29/12/2026', description:'🎲 Botão Gerar senha na criação e na troca de senha, com opção de copiar.' },
+  { version:'Perfil', date:'29/12/2026', description:'📸 Foto de perfil personalizada, troca de senha da sessão segura e sair da conta no perfil.' },
   { version:'Foto Google', date:'29/12/2026', description:'📸 Foto do Google nos avatares do casal, perfil e chat; sem foto, fica a letra do nome.' },
   { version:'Novo', date:'29/12/2026', description:'🎨 Cash Casal reconstruído do zero: preto e vermelho profissional, páginas e bottom sheets novos, todos os recursos mantidos.' },
   { version:'v22', date:'29/12/2026', description:'🖤 Tema preto e vermelho.' },
@@ -729,28 +751,70 @@ let hasNewMessages=false,autoBackupEnabled=false,backupInterval='weekly',lastBac
 let listenersAtivos=false,appInicializado=false;
 const nomeDe=k=>k==='partner2'?partner2Name:partner1Name;
 const outroDe=k=>k==='partner2'?'partner1':'partner2';
-/* foto do Google por parceiro: localStorage (aparelho) + settings/photos (casal) */
+/* Fotos por parceiro: personalizada tem prioridade sobre a do Google.
+   localStorage (aparelho) + settings/photos (casal). No Firestore,
+   partner1/partner2 guardam a foto do Google (compatibilidade) e
+   partner1Custom/partner2Custom guardam a foto enviada pela pessoa. */
 function fotoValida(u){
   try{let raw=String(u||'').trim();try{raw=decodeURIComponent(raw);}catch(e){}
     const url=new URL(raw);
     return url.protocol==='https:'&&/(^|\.)(googleusercontent\.com|ggpht\.com)$/.test(url.hostname)&&url.href.length<2000?url.href:'';
   }catch(e){return'';}
 }
-let fotosParceiros={partner1:fotoValida(localStorage.getItem('couple_photo_partner1')),
-  partner2:fotoValida(localStorage.getItem('couple_photo_partner2'))};
+function fotoPersonalizadaValida(u){
+  const raw=String(u||'').trim();
+  return /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(raw)&&raw.length<=350000?raw:'';
+}
+function fotoExibicaoValida(u){return fotoPersonalizadaValida(u)||fotoValida(u);}
+let fotosGoogle={partner1:fotoValida(localStorage.getItem('couple_photo_google_partner1')||localStorage.getItem('couple_photo_partner1')),
+  partner2:fotoValida(localStorage.getItem('couple_photo_google_partner2')||localStorage.getItem('couple_photo_partner2'))};
+let fotosPersonalizadas={partner1:fotoPersonalizadaValida(localStorage.getItem('couple_photo_custom_partner1')),
+  partner2:fotoPersonalizadaValida(localStorage.getItem('couple_photo_custom_partner2'))};
+let fotosParceiros={partner1:fotosPersonalizadas.partner1||fotosGoogle.partner1,
+  partner2:fotosPersonalizadas.partner2||fotosGoogle.partner2};
+function atualizarFotoExibida(k){
+  fotosParceiros[k]=fotosPersonalizadas[k]||fotosGoogle[k]||'';
+  try{
+    if(fotosGoogle[k]){localStorage.setItem('couple_photo_google_'+k,fotosGoogle[k]);
+      localStorage.setItem('couple_photo_'+k,fotosGoogle[k]);}
+    else{localStorage.removeItem('couple_photo_google_'+k);localStorage.removeItem('couple_photo_'+k);}
+    if(fotosPersonalizadas[k])localStorage.setItem('couple_photo_custom_'+k,fotosPersonalizadas[k]);
+    else localStorage.removeItem('couple_photo_custom_'+k);
+  }catch(e){}
+}
+function redesenharAvatares(){
+  if(!currentPartnerId)return;
+  updateUIWithNames();debouncedUpdateDashboard();renderPuckChat();
+  if(sheetAberta==='sheet-perfil')renderProfile();
+}
 function avatarHTML(k,classeExtra){
-  const foto=fotoValida(fotosParceiros[k]),letra=escapeHtml(nomeDe(k).charAt(0).toUpperCase()||'?');
+  const foto=fotoExibicaoValida(fotosParceiros[k]),letra=escapeHtml(nomeDe(k).charAt(0).toUpperCase()||'?');
   return '<span class="avatar'+(k==='partner2'?' p2':'')+(classeExtra?' '+classeExtra:'')+'">'+letra+
     (foto?'<img src="'+escapeHtml(foto)+'" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">':'')+'</span>';
 }
 function aplicarFotoParceiro(k,url,salvarRemoto){
+  /* Foto vinda do Google/login: vira reserva, sem apagar a personalizada. */
   const foto=fotoValida(url);if(!foto||!['partner1','partner2'].includes(k))return false;
-  const mudou=fotosParceiros[k]!==foto;fotosParceiros[k]=foto;
-  try{localStorage.setItem('couple_photo_'+k,foto);}catch(e){}
-  if(salvarRemoto){const dados={};dados[k]=foto;
+  fotosGoogle[k]=foto;atualizarFotoExibida(k);
+  if(salvarRemoto){const dados={};dados[k]=foto;dados[k+'Google']=foto;
     photosRef.set(dados,{merge:true}).catch(e=>console.warn('photos:',e));}
-  if(currentPartnerId){updateUIWithNames();debouncedUpdateDashboard();renderPuckChat();
-    if(sheetAberta==='sheet-perfil')renderProfile();}
+  redesenharAvatares();
+  return true;
+}
+async function aplicarFotoPersonalizada(k,dataUrl){
+  const foto=fotoPersonalizadaValida(dataUrl);
+  if(!foto||!['partner1','partner2'].includes(k))throw new Error('foto-invalida');
+  fotosPersonalizadas[k]=foto;atualizarFotoExibida(k);redesenharAvatares();
+  const dados={};dados[k+'Custom']=foto;
+  await photosRef.set(dados,{merge:true});
+  return true;
+}
+async function removerFotoPersonalizada(k){
+  if(!['partner1','partner2'].includes(k))return false;
+  fotosPersonalizadas[k]='';atualizarFotoExibida(k);redesenharAvatares();
+  const dados={};dados[k+'Custom']=firebase.firestore.FieldValue.delete();
+  try{await photosRef.update(dados);}
+  catch(e){if(e&&e.code==='not-found')return true;throw e;}
   return true;
 }
 
@@ -1796,15 +1860,163 @@ async function markAllAsRead(){
     updateBellBadge();}catch(e){}
 }
 
-/* ---- perfil: limite + meta individual ---- */
+/* ---- perfil: foto, conta/senha, limite + meta individual ---- */
+async function confirmarSair(){
+  const r=await Swal.fire({title:'Sair da conta?',icon:'question',showCancelButton:true,
+    confirmButtonText:'Sair',cancelButtonText:'Cancelar'});
+  if(r.isConfirmed)logout();
+}
+function usuarioComSenha(){
+  try{
+    const user=(window.firebase&&firebase.auth)?firebase.auth().currentUser:null;
+    if(!user||!user.email)return null;
+    const provedores=(user.providerData||[]).map(p=>p&&p.providerId);
+    return provedores.includes('password')?user:null;
+  }catch(e){return null;}
+}
+async function prepararFotoPerfil(file){
+  if(!file||!/^image\//.test(file.type||''))throw new Error('arquivo-nao-imagem');
+  if(file.size>20*1024*1024)throw new Error('arquivo-grande');
+  let fonte=null,bitmap=null,urlTemporaria='';
+  try{
+    if(window.createImageBitmap){
+      try{bitmap=await createImageBitmap(file,{imageOrientation:'from-image'});}
+      catch(e){bitmap=await createImageBitmap(file);}
+      fonte=bitmap;
+    }else{
+      urlTemporaria=URL.createObjectURL(file);
+      fonte=await new Promise((resolve,reject)=>{
+        const img=new Image();img.onload=()=>resolve(img);img.onerror=reject;img.src=urlTemporaria;
+      });
+    }
+    const largura=fonte.width||fonte.naturalWidth,altura=fonte.height||fonte.naturalHeight;
+    if(!largura||!altura)throw new Error('imagem-invalida');
+    const lado=Math.min(largura,altura),sx=(largura-lado)/2,sy=(altura-lado)/2;
+    for(const tamanho of [256,192,160]){
+      const canvas=document.createElement('canvas');canvas.width=tamanho;canvas.height=tamanho;
+      const ctx=canvas.getContext('2d');if(!ctx)throw new Error('canvas-indisponivel');
+      ctx.fillStyle='#111';ctx.fillRect(0,0,tamanho,tamanho);
+      ctx.drawImage(fonte,sx,sy,lado,lado,0,0,tamanho,tamanho);
+      for(const qualidade of [0.86,0.74,0.62]){
+        const dataUrl=canvas.toDataURL('image/jpeg',qualidade);
+        if(fotoPersonalizadaValida(dataUrl))return dataUrl;
+      }
+    }
+    throw new Error('imagem-grande-demais');
+  }finally{
+    if(bitmap&&bitmap.close)bitmap.close();
+    if(urlTemporaria)URL.revokeObjectURL(urlTemporaria);
+  }
+}
+/* ---- gerar senha forte e legível (palavra+palavra+número+símbolo) ---- */
+function indiceAleatorioSeguro(max){
+  const limite=Math.floor(4294967296/max)*max,buf=new Uint32Array(1);
+  do{crypto.getRandomValues(buf);}while(buf[0]>=limite);
+  return buf[0]%max;
+}
+function gerarSenhaLegivel(){
+  const palavras=['Girassol','Lua','Estrela','Rio','Mar','Cafe','Chuva','Vento','Flor','Sol',
+    'Praia','Monte','Lago','Ceu','Terra','Fogo','Brisa','Onda','Pedra','Folha',
+    'Casal','Amor','Casa','Vida','Sonho','Porto','Ilha','Serra','Vale','Noite',
+    'Manha','Tarde','Aurora','Horizonte','Jardim','Ponte','Farol','Coral','Areia','Nuvem'];
+  const simbolos='!@#$%&*?';
+  const i1=indiceAleatorioSeguro(palavras.length);
+  let i2=indiceAleatorioSeguro(palavras.length-1);if(i2>=i1)i2++;
+  const numero=String(100+indiceAleatorioSeguro(900));
+  const senha=palavras[i1]+palavras[i2]+'-'+numero+simbolos[indiceAleatorioSeguro(simbolos.length)];
+  return senha.length>=14?senha:gerarSenhaLegivel();
+}
+async function copiarTexto(texto){
+  if(!texto)return false;
+  try{
+    if(navigator.clipboard&&window.isSecureContext){
+      await navigator.clipboard.writeText(texto);return true;
+    }
+  }catch(e){}
+  const area=document.createElement('textarea');
+  area.value=texto;area.setAttribute('readonly','');
+  area.style.position='fixed';area.style.opacity='0';
+  document.body.appendChild(area);area.select();area.setSelectionRange(0,texto.length);
+  let ok=false;try{ok=document.execCommand('copy');}catch(e){}
+  area.remove();return ok;
+}
+function mostrarSenhaGerada(idCaixa,senha,aviso){
+  const caixa=$(idCaixa);if(!caixa)return;
+  caixa.innerHTML='Senha gerada: <strong>'+escapeHtml(senha)+'</strong>'+
+    '<span class="small">'+escapeHtml(aviso)+'</span>';
+  caixa.style.display='block';
+}
+async function copiarSenhaComFeedback(senha,btn){
+  if(!senha)return;
+  const rotuloOriginal=btn?btn.innerHTML:'';
+  const ok=await copiarTexto(senha);
+  if(btn){
+    btn.innerHTML=ok?'<i class="fas fa-check"></i> Copiada!':'<i class="fas fa-copy"></i> Copiar';
+    setTimeout(()=>{if(btn.isConnected)btn.innerHTML=rotuloOriginal;},2000);
+  }
+  if(!ok&&window.Swal)Swal.fire('Copie manualmente','A senha gerada está visível na tela: '+senha,'info');
+}
+function erroSenhaAmigavel(e){
+  const code=e&&e.code?String(e.code):'';
+  const msgs={
+    'auth/wrong-password':'Senha atual incorreta. Confira e tente de novo.',
+    'auth/invalid-credential':'Senha atual incorreta. Confira e tente de novo.',
+    'auth/invalid-login-credentials':'Senha atual incorreta. Confira e tente de novo.',
+    'auth/weak-password':'A nova senha é muito fraca: use pelo menos 6 caracteres.',
+    'auth/requires-recent-login':'Por segurança, saia e entre novamente antes de trocar a senha.',
+    'auth/too-many-requests':'Muitas tentativas. Aguarde um pouco e tente de novo.',
+    'auth/network-request-failed':'Sem conexão. Tente de novo quando a internet voltar.',
+    'auth/user-mismatch':'A conta conectada não confere. Saia e entre novamente.',
+    'auth/user-not-found':'Conta não encontrada. Saia e entre novamente.'
+  };
+  return msgs[code]||'Não consegui alterar a senha agora. Tente de novo.';
+}
 function renderProfile(){
   const k=currentPartnerId,meta=k==='partner1'?individualGoal1:individualGoal2;
   const total=totaisDoMes(mesKey(selectedYear,selectedMonth))[k];
+  const camposPreservar=['profile-limit','profile-goal-target','profile-goal-current',
+    'profile-password-current','profile-password-new','profile-password-confirm'];
+  const valoresAnteriores={},focoAnterior=document.activeElement&&document.activeElement.id;
+  camposPreservar.forEach(id=>{const el=$(id);if(el)valoresAnteriores[id]=el.value;});
   $('profile-name').textContent=nomeDe(k);
   $('perfil-avatar').outerHTML=avatarHTML(k).replace('class="avatar','id="perfil-avatar" class="avatar');
   $('perfil-sub').textContent='Ciclo atual: '+formatMoney(total);
   const pctMeta=meta.target>0?Math.min(100,(meta.current||0)/meta.target*100):0;
+  const userSenha=usuarioComSenha();
+  const emailConta=(loginNativo&&loginNativo.email)||(userSenha&&userSenha.email)||'';
+  const origemFoto=fotosPersonalizadas[k]?'Foto personalizada':(fotosGoogle[k]?'Foto do Google':'Letra do nome');
   $('profile-body').innerHTML=
+    '<div class="card"><h3><i class="fas fa-camera"></i> Foto do perfil</h3>'+
+    '<div class="perfil-foto-linha">'+avatarHTML(k)+'<div class="perfil-foto-acoes">'+
+    '<div class="small muted">Atual: <strong>'+escapeHtml(origemFoto)+'</strong>. A foto é recortada em quadrado e aparece para o casal.</div>'+
+    '<div class="row"><button type="button" class="btn-primary" id="profile-photo-btn"><i class="fas fa-image"></i> '+
+    (fotosPersonalizadas[k]?'Trocar foto':'Colocar foto')+'</button>'+
+    (fotosPersonalizadas[k]?'<button type="button" class="btn-ghost" id="profile-photo-remove"><i class="fas fa-trash"></i> Remover</button>':'')+
+    '</div></div></div>'+
+    '<input type="file" id="profile-photo-input" accept="image/*" style="display:none" aria-label="Escolher foto do perfil"></div>'+
+    '<div class="card"><h3><i class="fas fa-user-lock"></i> Conta e segurança</h3>'+
+    (emailConta?'<div class="small muted conta-email">Conta: <strong>'+escapeHtml(emailConta)+'</strong>'+
+      (sessaoSeguraOk()?' · 🔒 sessão segura':'')+'</div>':
+      '<div class="small muted">Entrada manual neste aparelho, sem conta conectada.</div>')+
+    (userSenha?
+      '<div class="mt"><label class="lbl" for="profile-password-current">Senha atual</label>'+
+      '<div class="senha-campo"><input type="password" id="profile-password-current" autocomplete="current-password" placeholder="Sua senha atual">'+
+      '<button type="button" class="senha-ver" data-ver-senha="profile-password-current" aria-label="Mostrar senha atual"><i class="fas fa-eye"></i></button></div></div>'+
+      '<div class="mt"><label class="lbl" for="profile-password-new">Nova senha</label>'+
+      '<div class="senha-campo"><input type="password" id="profile-password-new" autocomplete="new-password" placeholder="Pelo menos 6 caracteres">'+
+      '<button type="button" class="senha-ver" data-ver-senha="profile-password-new" aria-label="Mostrar nova senha"><i class="fas fa-eye"></i></button></div></div>'+
+      '<div class="mt"><label class="lbl" for="profile-password-confirm">Confirmar nova senha</label>'+
+      '<div class="senha-campo"><input type="password" id="profile-password-confirm" autocomplete="new-password" placeholder="Repita a nova senha">'+
+      '<button type="button" class="senha-ver" data-ver-senha="profile-password-confirm" aria-label="Mostrar confirmação da senha"><i class="fas fa-eye"></i></button></div></div>'+
+      '<div class="senha-acoes"><button type="button" class="btn-ghost" id="profile-password-generate"><i class="fas fa-dice"></i> Gerar senha</button>'+
+      '<button type="button" class="btn-ghost" id="profile-password-copy" disabled><i class="fas fa-copy"></i> Copiar</button></div>'+
+      '<div class="senha-gerada" id="profile-password-generated" role="status" aria-live="polite"></div>'+
+      '<button type="button" class="btn-primary btn-block mt" id="profile-password-save"><i class="fas fa-key"></i> Alterar senha</button>'+
+      '<div class="small muted mt">A senha é a da sessão segura do Cash Casal e não fica salva no aparelho.</div>'
+      :'<div class="small muted mt">'+(sessaoSeguraOk()?
+        'Sua sessão segura está ativa pela conta Google, sem senha do Cash Casal para alterar aqui.':
+        'Para alterar a senha, entre pelo app oficial e ative a 🔒 sessão segura. No modo manual/BlockLab não há senha para trocar.')+'</div>')+
+    '<button type="button" class="btn-ghost btn-block mt" id="profile-logout-btn"><i class="fas fa-sign-out-alt"></i> Sair da conta</button></div>'+
     '<div class="card"><h3><i class="fas fa-gauge-high"></i> Meu limite do ciclo</h3>'+barraLimite(k,total)+
     '<div class="row mt"><div><label class="lbl" for="profile-limit">Limite mensal</label>'+
     '<input type="text" id="profile-limit" class="money" inputmode="numeric" value="'+(limits[k]?formatMoneyInput(limits[k]):'')+'" placeholder="0,00"></div>'+
@@ -1825,6 +2037,101 @@ function renderProfile(){
     '<div class="proj-linha"><span>Renda '+escapeHtml(partner1Name)+'</span><strong>'+formatMoney(incomes.partner1)+'</strong></div>'+
     '<div class="proj-linha"><span>Renda '+escapeHtml(partner2Name)+'</span><strong>'+formatMoney(incomes.partner2)+'</strong></div></div>';
   setupMoneyInputs($('profile-body'));
+  Object.entries(valoresAnteriores).forEach(([id,valor])=>{const el=$(id);if(el)el.value=valor;});
+  if(focoAnterior&&camposPreservar.includes(focoAnterior)&&$(focoAnterior))
+    $(focoAnterior).focus({preventScroll:true});
+  $('profile-photo-btn').onclick=()=>$('profile-photo-input').click();
+  $('profile-photo-input').onchange=async e=>{
+    const file=e.target.files&&e.target.files[0];e.target.value='';if(!file)return;
+    const fotoAnterior=fotosPersonalizadas[k],btn=$('profile-photo-btn');
+    btn.disabled=true;btn.innerHTML='<i class="fas fa-spinner fa-spin"></i> Preparando…';
+    try{
+      const dataUrl=await prepararFotoPerfil(file);
+      await aplicarFotoPersonalizada(k,dataUrl);
+      Swal.fire('Foto atualizada!','Ela já aparece nos avatares do casal.','success');
+    }catch(err){
+      fotosPersonalizadas[k]=fotoAnterior;atualizarFotoExibida(k);redesenharAvatares();
+      const texto=err&&err.message==='arquivo-grande'?'Escolha uma imagem de até 20 MB.':
+        err&&err.message==='arquivo-nao-imagem'?'Escolha um arquivo de imagem.':
+        'Não consegui salvar a foto agora. Confira a conexão e tente de novo.';
+      Swal.fire('Foto não salva',texto,'error');
+    }
+  };
+  const btnRemoverFoto=$('profile-photo-remove');
+  if(btnRemoverFoto)btnRemoverFoto.onclick=async()=>{
+    const r=await Swal.fire({title:'Remover foto personalizada?',
+      text:fotosGoogle[k]?'O avatar volta a usar a foto do Google.':'O avatar volta a usar a letra do nome.',
+      icon:'question',showCancelButton:true,confirmButtonText:'Remover',cancelButtonText:'Cancelar'});
+    if(!r.isConfirmed)return;
+    const fotoAnterior=fotosPersonalizadas[k];btnRemoverFoto.disabled=true;
+    try{
+      await removerFotoPersonalizada(k);
+      Swal.fire('Foto removida','','success');
+    }catch(err){
+      fotosPersonalizadas[k]=fotoAnterior;atualizarFotoExibida(k);redesenharAvatares();
+      Swal.fire('Não consegui remover','Confira a conexão e tente de novo.','error');
+    }
+  };
+  document.querySelectorAll('#profile-body [data-ver-senha]').forEach(btn=>{
+    btn.onclick=()=>{
+      const campo=$(btn.dataset.verSenha);if(!campo)return;
+      const mostrar=campo.type==='password';campo.type=mostrar?'text':'password';
+      btn.innerHTML='<i class="fas fa-eye'+(mostrar?'-slash':'')+'"></i>';
+      btn.setAttribute('aria-label',(mostrar?'Ocultar ':'Mostrar ')+
+        (campo.id==='profile-password-current'?'senha atual':
+         campo.id==='profile-password-new'?'nova senha':'confirmação da senha'));
+      campo.focus({preventScroll:true});
+    };
+  });
+  const btnGerarSenha=$('profile-password-generate'),btnCopiarSenha=$('profile-password-copy');
+  if(btnGerarSenha)btnGerarSenha.onclick=()=>{
+    const senha=gerarSenhaLegivel();
+    ['profile-password-new','profile-password-confirm'].forEach(id=>{
+      const campo=$(id);if(!campo)return;
+      campo.value=senha;campo.type='text';
+      const ver=document.querySelector('[data-ver-senha="'+id+'"]');
+      if(ver){ver.innerHTML='<i class="fas fa-eye-slash"></i>';
+        ver.setAttribute('aria-label',id==='profile-password-new'?'Ocultar nova senha':'Ocultar confirmação da senha');}
+    });
+    if(btnCopiarSenha)btnCopiarSenha.disabled=false;
+    mostrarSenhaGerada('profile-password-generated',senha,
+      'Copie e guarde num lugar seguro. Depois toque em Alterar senha para valer.');
+  };
+  if(btnCopiarSenha)btnCopiarSenha.onclick=()=>{
+    const campo=$('profile-password-new');
+    copiarSenhaComFeedback(campo?campo.value:'',btnCopiarSenha);
+  };
+  const btnSenha=$('profile-password-save');
+  if(btnSenha)btnSenha.onclick=async()=>{
+    const atual=$('profile-password-current').value;
+    const nova=$('profile-password-new').value;
+    const confirmar=$('profile-password-confirm').value;
+    if(!atual)return erroComFoco('profile-password-current','Senha atual','Digite sua senha atual.');
+    if(nova.length<6)return erroComFoco('profile-password-new','Nova senha','Use pelo menos 6 caracteres.');
+    if(nova!==confirmar)return erroComFoco('profile-password-confirm','Confirmação','A confirmação não é igual à nova senha.');
+    if(nova===atual)return erroComFoco('profile-password-new','Nova senha','A nova senha precisa ser diferente da atual.');
+    const user=usuarioComSenha();
+    if(!user)return Swal.fire('Sessão segura necessária',
+      'Entre pelo app oficial e ative a sessão segura para alterar a senha.','warning');
+    btnSenha.disabled=true;btnSenha.setAttribute('aria-busy','true');
+    btnSenha.innerHTML='<i class="fas fa-spinner fa-spin"></i> Alterando…';
+    ['profile-password-current','profile-password-new','profile-password-confirm']
+      .forEach(id=>{const el=$(id);if(el)el.value='';});
+    try{
+      const credencial=firebase.auth.EmailAuthProvider.credential(user.email,atual);
+      await user.reauthenticateWithCredential(credencial);
+      await user.updatePassword(nova);
+      renderProfile();
+      Swal.fire('Senha alterada!','Use a nova senha na próxima vez que o app pedir.','success');
+    }catch(err){
+      Swal.fire('Senha não alterada',erroSenhaAmigavel(err),'error');
+    }finally{
+      const btnAtual=$('profile-password-save');
+      if(btnAtual){btnAtual.disabled=false;btnAtual.removeAttribute('aria-busy');
+        btnAtual.innerHTML='<i class="fas fa-key"></i> Alterar senha';}
+    }
+  };
+  $('profile-logout-btn').onclick=confirmarSair;
   $('profile-save-limit-btn').onclick=async()=>{
     const v=parseMoneyString($('profile-limit').value);
     if(isNaN(v)||v<0)return Swal.fire('Erro','Valor inválido.','error');
@@ -2435,9 +2742,15 @@ function setupFirestoreListeners(){
   metaRef.onSnapshot(d=>{savingsGoal=d.exists?(d.data().value||500):500;debouncedUpdateDashboard();});
   namesRef.onSnapshot(d=>{if(d.exists){partner1Name=d.data().name1||partner1Name;partner2Name=d.data().name2||partner2Name;}
     updateUIWithNames();debouncedUpdateDashboard();});
-  photosRef.onSnapshot(d=>{if(!d.exists)return;const dados=d.data()||{};
-    ['partner1','partner2'].forEach(k=>{const foto=fotoValida(dados[k]);
-      if(foto&&foto!==fotosParceiros[k])aplicarFotoParceiro(k,foto,false);});},
+  photosRef.onSnapshot(d=>{if(!d.exists)return;const dados=d.data()||{};let mudou=false;
+    ['partner1','partner2'].forEach(k=>{
+      const google=fotoValida(dados[k+'Google']||dados[k]);
+      const custom=fotoPersonalizadaValida(dados[k+'Custom']);
+      if(google!==fotosGoogle[k]){fotosGoogle[k]=google;mudou=true;}
+      if(custom!==fotosPersonalizadas[k]){fotosPersonalizadas[k]=custom;mudou=true;}
+      atualizarFotoExibida(k);
+    });
+    if(mudou)redesenharAvatares();},
     e=>console.warn('photos:',e));
   debtorsRef.onSnapshot(s=>{debtors=s.docs.map(d=>({id:d.id,...d.data()}));renderDebtors();});
   messagesRef.orderBy('createdAt','desc').onSnapshot(s=>{
@@ -2668,6 +2981,21 @@ async function entrarComSenhaSessao(){
     btn.textContent=sessaoModoCriarConta?'Criar conta com essa senha':'Continuar';
   }
 }
+async function buscarFotoViaToken(token,parceiro){
+  /* Fallback: profilePicture do Kodular pode vir vazio no login automático.
+     accounts:lookup com o idToken nativo devolve photoUrl/providerUserInfo. */
+  if(!token||!parceiro||fotosGoogle[parceiro])return;
+  try{
+    const r=await fetch('https://identitytoolkit.googleapis.com/v1/accounts:lookup?key='+encodeURIComponent(firebaseConfig.apiKey),
+      {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({idToken:token})});
+    if(!r.ok)return;
+    const j=await r.json(),u=j&&j.users&&j.users[0];if(!u)return;
+    let foto=fotoValida(u.photoUrl);
+    if(!foto&&Array.isArray(u.providerUserInfo))
+      for(const pr of u.providerUserInfo){foto=fotoValida(pr&&pr.photoUrl);if(foto)break;}
+    if(foto)aplicarFotoParceiro(parceiro,foto,true);
+  }catch(e){console.warn('foto via token:',e);}
+}
 async function aplicarLoginNativo(email,uid,token,photoUrl){
   const dados=EMAILS_CASAL[String(email||'').toLowerCase()];
   if(!dados)return Swal.fire('Sem acesso','Esta conta Google não tem acesso ao Cash Casal.','error');
@@ -2675,6 +3003,7 @@ async function aplicarLoginNativo(email,uid,token,photoUrl){
   loginNativo={email,uid,temToken:!!token,photoUrl:fotoValida(photoUrl)};loginDados=dados;
   const parceiroFoto=dados[2]===dados[0]?'partner1':'partner2';
   if(loginNativo.photoUrl)aplicarFotoParceiro(parceiroFoto,loginNativo.photoUrl,true);
+  else buscarFotoViaToken(token,parceiroFoto);
   if(appLiberado&&mesmoUsuario){atualizarSeloAuth();return;}
   mostrarGateSessao('verificando');
   const conferir=autenticarSessaoWeb(email,token);
@@ -2806,10 +3135,7 @@ function ligarInterface(){
   $('puckChatInput').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();sendPuckChatMessage();}};
   /* mais */
   $('btn-melhorias').onclick=()=>{renderImprovements();abrirSheet('sheet-melhorias');};
-  $('btn-sair').onclick=async()=>{
-    const r=await Swal.fire({title:'Sair da conta?',icon:'question',showCancelButton:true,
-      confirmButtonText:'Sair',cancelButtonText:'Cancelar'});
-    if(r.isConfirmed)logout();};
+  $('btn-sair').onclick=confirmarSair;
   $('import-file').onchange=e=>{if(e.target.files[0])importAllData(e.target.files[0]);e.target.value='';};
   /* entrada manual + gate */
   $('enter-app-btn').onclick=initApp;
@@ -2817,6 +3143,17 @@ function ligarInterface(){
   $('name2').oninput=updateUserSelect;
   $('sessaoForm').addEventListener('submit',e=>{e.preventDefault();entrarComSenhaSessao();});
   $('sessaoCriarSenha').onclick=e=>{e.preventDefault();criarSenhaPorEmail();};
+  $('sessaoGerarSenha').onclick=()=>{
+    const senha=gerarSenhaLegivel(),campo=$('sessaoSenha');
+    campo.value=senha;campo.type='text';campo.autocomplete='new-password';
+    $('sessaoCopiarSenha').disabled=false;
+    mostrarSenhaGerada('sessaoSenhaGerada',senha,
+      'Copie e guarde num lugar seguro. Ela já está preenchida acima — toque em Continuar para entrar/criar a conta com ela. Depois, se quiser, troque no perfil.');
+    campo.focus({preventScroll:true});
+  };
+  $('sessaoCopiarSenha').onclick=e=>{
+    copiarSenhaComFeedback($('sessaoSenha').value,e.currentTarget);
+  };
   document.addEventListener('keydown',e=>{
     if(e.key==='Escape'){if(puckChatOpen)togglePuckChat(false);else fecharSheets();}});
   window.addEventListener('load',()=>{lastChartHash={};desenharGraficos();});
