@@ -650,8 +650,10 @@ body.light-theme .redondo{background:#fff;color:#200a0a}
    debtors,messages,goals,individualGoals,categories,invoices,
    notifications,puckChat,settings/{savingsGoal,names,incomes,limits,theme}}
    Pontes Kodular: PRONTO:: LOGIN::email|uid|token[|photoUrl] SAIR:: SAIRAPP::
-   VOLTAR:: LIMITES::[[codigo,titulo,texto]] MUDANCAS::[[codigo,titulo,texto]] */
+   VOLTAR:: LIMITES::[[codigo,titulo,texto]] MUDANCAS::[[codigo,titulo,texto]]
+   FOTO:: (site pede foto) -> __cashCasalFotoAck/__cashCasalFotoPixels (nativo responde) */
 const appImprovements = [
+  { version:'Foto nativa', date:'29/12/2026', description:'📸 Colocar foto abre a galeria do celular pelo app; no navegador continua o seletor de arquivo.' },
   { version:'Senha', date:'29/12/2026', description:'🎲 Botão Gerar senha na criação e na troca de senha, com opção de copiar.' },
   { version:'Perfil', date:'29/12/2026', description:'📸 Foto de perfil personalizada, troca de senha da sessão segura e sair da conta no perfil.' },
   { version:'Foto Google', date:'29/12/2026', description:'📸 Foto do Google nos avatares do casal, perfil e chat; sem foto, fica a letra do nome.' },
@@ -1908,6 +1910,76 @@ async function prepararFotoPerfil(file){
     if(urlTemporaria)URL.revokeObjectURL(urlTemporaria);
   }
 }
+
+/* ---- foto nativa: o WebViewer do Kodular não abre <input type=file> ----
+   Com ponte, o site envia FOTO:: e o nativo abre o ImagePicker, lê a
+   imagem num Canvas 128x128 e devolve os pixels ARGB por EvaluateJS.
+   Aqui os pixels viram JPEG base64 (mesmo formato salvo em settings/photos).
+   Sem ack em 1,5s (navegador/BlockLab antigo), cai para o input file. */
+let fotoNativaPendente=null;
+function encerrarFotoNativa(erro,valor){
+  const p=fotoNativaPendente;if(!p)return;
+  fotoNativaPendente=null;clearTimeout(p.timerAck);clearTimeout(p.timerTotal);
+  if(erro)p.reject(erro);else p.resolve(valor);
+}
+window.__cashCasalFotoAck=function(){
+  const p=fotoNativaPendente;if(!p||p.confirmada)return;
+  p.confirmada=true;clearTimeout(p.timerAck);
+  /* depois do ack, espera a escolha; cancelar na galeria cai neste prazo */
+  p.timerTotal=setTimeout(()=>encerrarFotoNativa(new Error('foto-cancelada')),90000);
+};
+window.__cashCasalFotoErro=function(msg){
+  encerrarFotoNativa(new Error('foto-nativa:'+String(msg||'erro')));
+};
+window.__cashCasalFotoPixels=function(csv,tamanho){
+  try{encerrarFotoNativa(null,converterPixelsFoto(csv,tamanho));}
+  catch(e){encerrarFotoNativa(e);}
+};
+function converterPixelsFoto(csv,tamanho){
+  const lado=parseInt(tamanho,10);
+  if(!Number.isInteger(lado)||lado<16||lado>256)throw new Error('foto-invalida');
+  const partes=String(csv||'').split(',');
+  if(partes.length!==lado*lado)throw new Error('foto-invalida');
+  const origem=document.createElement('canvas');origem.width=lado;origem.height=lado;
+  const ctxOrigem=origem.getContext('2d');if(!ctxOrigem)throw new Error('canvas-indisponivel');
+  const img=ctxOrigem.createImageData(lado,lado);let visiveis=0;
+  for(let i=0;i<partes.length;i++){
+    const argb=parseInt(partes[i],10)>>>0,a=(argb>>>24)&255;
+    if(a>0)visiveis++;
+    const o=i*4;
+    /* compõe sobre o fundo escuro do app (transparência vira #111) */
+    img.data[o]=Math.round(((argb>>>16)&255)*a/255+17*(255-a)/255);
+    img.data[o+1]=Math.round(((argb>>>8)&255)*a/255+17*(255-a)/255);
+    img.data[o+2]=Math.round((argb&255)*a/255+17*(255-a)/255);
+    img.data[o+3]=255;
+  }
+  if(!visiveis)throw new Error('foto-vazia');
+  ctxOrigem.putImageData(img,0,0);
+  for(const destino of [256,192,160]){
+    const canvas=document.createElement('canvas');canvas.width=destino;canvas.height=destino;
+    const ctx=canvas.getContext('2d');if(!ctx)throw new Error('canvas-indisponivel');
+    ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+    ctx.fillStyle='#111';ctx.fillRect(0,0,destino,destino);
+    ctx.drawImage(origem,0,0,destino,destino);
+    for(const qualidade of [0.9,0.8,0.68]){
+      const dataUrl=canvas.toDataURL('image/jpeg',qualidade);
+      if(fotoPersonalizadaValida(dataUrl))return dataUrl;
+    }
+  }
+  throw new Error('imagem-grande-demais');
+}
+function solicitarFotoNativa(){
+  if(fotoNativaPendente)return Promise.reject(new Error('foto-ocupada'));
+  if(!ponte())return Promise.reject(new Error('sem-ponte'));
+  return new Promise((resolve,reject)=>{
+    fotoNativaPendente={resolve,reject,confirmada:false,timerAck:null,timerTotal:null};
+    fotoNativaPendente.timerAck=setTimeout(()=>{
+      if(fotoNativaPendente&&!fotoNativaPendente.confirmada)
+        encerrarFotoNativa(new Error('sem-ponte'));
+    },1500);
+    if(!enviarPonte('FOTO::'))encerrarFotoNativa(new Error('sem-ponte'));
+  });
+}
 /* ---- gerar senha forte e legível (palavra+palavra+número+símbolo) ---- */
 function indiceAleatorioSeguro(max){
   const limite=Math.floor(4294967296/max)*max,buf=new Uint32Array(1);
@@ -2040,7 +2112,31 @@ function renderProfile(){
   Object.entries(valoresAnteriores).forEach(([id,valor])=>{const el=$(id);if(el)el.value=valor;});
   if(focoAnterior&&camposPreservar.includes(focoAnterior)&&$(focoAnterior))
     $(focoAnterior).focus({preventScroll:true});
-  $('profile-photo-btn').onclick=()=>$('profile-photo-input').click();
+  $('profile-photo-btn').onclick=async()=>{
+    const btn=$('profile-photo-btn'),rotulo=btn.innerHTML;
+    if(!ponte()){$('profile-photo-input').click();return;}
+    const fotoAnterior=fotosPersonalizadas[k];
+    btn.disabled=true;btn.innerHTML='<i class="fas fa-spinner fa-spin"></i> Abrindo galeria…';
+    try{
+      const dataUrl=await solicitarFotoNativa();
+      btn.innerHTML='<i class="fas fa-spinner fa-spin"></i> Preparando…';
+      await aplicarFotoPersonalizada(k,dataUrl);
+      Swal.fire('Foto atualizada!','Ela já aparece nos avatares do casal.','success');
+    }catch(err){
+      fotosPersonalizadas[k]=fotoAnterior;atualizarFotoExibida(k);redesenharAvatares();
+      if(err&&err.message==='sem-ponte'){
+        /* navegador/BlockLab sem a ponte nova: seletor de arquivo comum */
+        const b=$('profile-photo-btn'),input=$('profile-photo-input');
+        if(b){b.disabled=false;b.innerHTML=rotulo;}
+        if(input)input.click();
+        return;
+      }
+      const texto=err&&err.message==='foto-cancelada'?
+        'Nenhuma foto foi escolhida. Toque em Colocar foto para tentar de novo.':
+        'Não consegui salvar a foto agora. Confira a conexão e tente de novo.';
+      Swal.fire('Foto não salva',texto,'error');
+    }
+  };
   $('profile-photo-input').onchange=async e=>{
     const file=e.target.files&&e.target.files[0];e.target.value='';if(!file)return;
     const fotoAnterior=fotosPersonalizadas[k],btn=$('profile-photo-btn');
