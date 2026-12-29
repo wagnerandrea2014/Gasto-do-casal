@@ -1919,15 +1919,25 @@ async function prepararFotoPerfil(file){
 let fotoNativaPendente=null;
 function encerrarFotoNativa(erro,valor){
   const p=fotoNativaPendente;if(!p)return;
-  fotoNativaPendente=null;clearTimeout(p.timerAck);clearTimeout(p.timerTotal);
+  fotoNativaPendente=null;clearTimeout(p.timerAck);clearTimeout(p.timerTotal);clearTimeout(p.timerFoco);
   if(erro)p.reject(erro);else p.resolve(valor);
 }
 window.__cashCasalFotoAck=function(){
   const p=fotoNativaPendente;if(!p||p.confirmada)return;
   p.confirmada=true;clearTimeout(p.timerAck);
+  const btn=document.getElementById('profile-photo-btn');
+  if(btn)btn.innerHTML='<i class="fas fa-image"></i> Escolha a foto…';
   /* depois do ack, espera a escolha; cancelar na galeria cai neste prazo */
-  p.timerTotal=setTimeout(()=>encerrarFotoNativa(new Error('foto-cancelada')),90000);
+  p.timerTotal=setTimeout(()=>encerrarFotoNativa(new Error('foto-cancelada')),45000);
 };
+/* voltou da galeria (foco/visibilidade) sem pixels: cancelou ou travou.
+   Graça de 8s para o nativo terminar de ler os pixels (64x64). */
+function fotoVoltouFoco(){
+  const p=fotoNativaPendente;if(!p||!p.confirmada||p.timerFoco)return;
+  p.timerFoco=setTimeout(()=>encerrarFotoNativa(new Error('foto-cancelada')),8000);
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)fotoVoltouFoco();});
+window.addEventListener('focus',fotoVoltouFoco);
 window.__cashCasalFotoErro=function(msg){
   encerrarFotoNativa(new Error('foto-nativa:'+String(msg||'erro')));
 };
@@ -1972,7 +1982,7 @@ function solicitarFotoNativa(){
   if(fotoNativaPendente)return Promise.reject(new Error('foto-ocupada'));
   if(!ponte())return Promise.reject(new Error('sem-ponte'));
   return new Promise((resolve,reject)=>{
-    fotoNativaPendente={resolve,reject,confirmada:false,timerAck:null,timerTotal:null};
+    fotoNativaPendente={resolve,reject,confirmada:false,timerAck:null,timerTotal:null,timerFoco:null};
     fotoNativaPendente.timerAck=setTimeout(()=>{
       if(fotoNativaPendente&&!fotoNativaPendente.confirmada)
         encerrarFotoNativa(new Error('sem-ponte'));
@@ -2135,6 +2145,9 @@ function renderProfile(){
         'Nenhuma foto foi escolhida. Toque em Colocar foto para tentar de novo.':
         'Não consegui salvar a foto agora. Confira a conexão e tente de novo.';
       Swal.fire('Foto não salva',texto,'error');
+    }finally{
+      const b=$('profile-photo-btn');
+      if(b&&b.disabled){b.disabled=false;b.innerHTML=rotulo;}
     }
   };
   $('profile-photo-input').onchange=async e=>{
@@ -2840,10 +2853,14 @@ function setupFirestoreListeners(){
     updateUIWithNames();debouncedUpdateDashboard();});
   photosRef.onSnapshot(d=>{if(!d.exists)return;const dados=d.data()||{};let mudou=false;
     ['partner1','partner2'].forEach(k=>{
-      const google=fotoValida(dados[k+'Google']||dados[k]);
-      const custom=fotoPersonalizadaValida(dados[k+'Custom']);
-      if(google!==fotosGoogle[k]){fotosGoogle[k]=google;mudou=true;}
-      if(custom!==fotosPersonalizadas[k]){fotosPersonalizadas[k]=custom;mudou=true;}
+      /* campo ausente no doc NAO apaga a foto local (doc pode ter só a foto
+         personalizada da Andrea e nenhuma do Wagner, por exemplo) */
+      if((k+'Google') in dados||k in dados){
+        const google=fotoValida(dados[k+'Google']||dados[k]);
+        if(google!==fotosGoogle[k]){fotosGoogle[k]=google;mudou=true;}}
+      if((k+'Custom') in dados){
+        const custom=fotoPersonalizadaValida(dados[k+'Custom']);
+        if(custom!==fotosPersonalizadas[k]){fotosPersonalizadas[k]=custom;mudou=true;}}
       atualizarFotoExibida(k);
     });
     if(mudou)redesenharAvatares();},
@@ -3011,7 +3028,8 @@ function liberarApp(){
   try{const u2=firebase.auth().currentUser;
     const fotoAuth=(u2&&u2.photoURL)||(u2&&u2.providerData&&u2.providerData[0]&&u2.providerData[0].photoURL)||'';
     const fotoFinal=fotoValida(loginNativo&&loginNativo.photoUrl)||fotoValida(fotoAuth);
-    if(fotoFinal)aplicarFotoParceiro(currentPartnerId,fotoFinal,true);}catch(e){}
+    if(fotoFinal)aplicarFotoParceiro(currentPartnerId,fotoFinal,true);
+    else if(loginNativo.token)buscarFotoViaToken(loginNativo.token,currentPartnerId);}catch(e){}
   parceiroPagina=currentPartnerId;
   $('name1').value=loginDados[0];$('name2').value=loginDados[1];
   updateUserSelect();$('current-user-select').value=loginDados[2];
@@ -3080,7 +3098,7 @@ async function entrarComSenhaSessao(){
 async function buscarFotoViaToken(token,parceiro){
   /* Fallback: profilePicture do Kodular pode vir vazio no login automático.
      accounts:lookup com o idToken nativo devolve photoUrl/providerUserInfo. */
-  if(!token||!parceiro||fotosGoogle[parceiro])return;
+  if(!token||!parceiro)return;
   try{
     const r=await fetch('https://identitytoolkit.googleapis.com/v1/accounts:lookup?key='+encodeURIComponent(firebaseConfig.apiKey),
       {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({idToken:token})});
@@ -3096,7 +3114,7 @@ async function aplicarLoginNativo(email,uid,token,photoUrl){
   const dados=EMAILS_CASAL[String(email||'').toLowerCase()];
   if(!dados)return Swal.fire('Sem acesso','Esta conta Google não tem acesso ao Cash Casal.','error');
   const mesmoUsuario=loginNativo&&(loginNativo.email||'').toLowerCase()===String(email).toLowerCase();
-  loginNativo={email,uid,temToken:!!token,photoUrl:fotoValida(photoUrl)};loginDados=dados;
+  loginNativo={email,uid,temToken:!!token,token:token||'',photoUrl:fotoValida(photoUrl)};loginDados=dados;
   const parceiroFoto=dados[2]===dados[0]?'partner1':'partner2';
   if(loginNativo.photoUrl)aplicarFotoParceiro(parceiroFoto,loginNativo.photoUrl,true);
   else buscarFotoViaToken(token,parceiroFoto);
