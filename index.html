@@ -454,10 +454,31 @@
         .loading-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); display: flex; align-items: center; justify-content: center; z-index: 9999; flex-direction: column; gap: 16px; }
         .spinner { width: 50px; height: 50px; border: 5px solid rgba(233,30,99,0.3); border-top: 5px solid var(--primary-color); border-radius: 50%; animation: spin 1s linear infinite; }
         @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
-        .concierge-container { position: fixed; bottom: 80px; right: 16px; z-index: 200; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
-        .concierge-bubble { background: var(--primary-color); border-radius: 24px 24px 24px 8px; padding: 10px 14px; max-width: 250px; font-size: 0.8rem; box-shadow: 0 4px 12px rgba(0,0,0,0.3); }
-        .concierge-avatar { width: 48px; height: 48px; border-radius: 50%; background: var(--primary-gradient); display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 4px 12px rgba(233,30,99,0.4); transition: transform 0.2s; }
+        .concierge-container { position: fixed; bottom: 142px; right: 14px; z-index: 200; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+        .concierge-bubble { position: relative; background: var(--primary-color); color: #fff; border-radius: 20px 20px 20px 8px; padding: 10px 26px 10px 12px; max-width: 250px; font-size: 0.8rem; box-shadow: 0 4px 12px rgba(0,0,0,0.3); }
+        .concierge-close { position: absolute; top: 2px; right: 6px; background: none; border: none; color: #fff; font-size: 1rem; cursor: pointer; line-height: 1; padding: 4px; }
+        .concierge-avatar { position: relative; width: 40px; height: 40px; border-radius: 50%; background: var(--primary-gradient); display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 4px 12px rgba(233,30,99,0.4); transition: transform 0.2s; font-size: 0.9rem; }
         .concierge-avatar:active { transform: scale(0.94); }
+        .concierge-avatar.alerta-80 { background: linear-gradient(135deg, #ffb300, #fb8c00); box-shadow: 0 0 0 3px rgba(255,179,0,0.45); }
+        .concierge-avatar.alerta-90 { background: linear-gradient(135deg, #fb8c00, #e65100); box-shadow: 0 0 0 3px rgba(230,81,0,0.5); }
+        .concierge-avatar.alerta-100 { background: linear-gradient(135deg, #e53935, #b71c1c); box-shadow: 0 0 0 3px rgba(229,57,53,0.55); animation: conciergePulse 1.2s ease-in-out infinite; }
+        @keyframes conciergePulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.1); } }
+        .concierge-badge { position: absolute; top: -7px; right: -9px; background: #fff; color: #c62828; border-radius: 10px; font-size: 0.62rem; font-weight: 800; padding: 1px 5px; box-shadow: 0 2px 6px rgba(0,0,0,0.35); display: none; }
+        /* Chat com o Puck */
+        .puck-chat-btn { position: fixed; bottom: 142px; left: 14px; z-index: 200; width: 44px; height: 44px; border-radius: 50%; border: none; background: var(--primary-gradient); color: #fff; font-size: 1.15rem; cursor: pointer; box-shadow: 0 4px 12px rgba(233,30,99,0.4); display: flex; align-items: center; justify-content: center; }
+        .puck-chat-badge { position: absolute; top: -5px; right: -5px; background: #e53935; color: #fff; border-radius: 50%; min-width: 19px; height: 19px; font-size: 0.68rem; font-weight: 800; display: none; align-items: center; justify-content: center; padding: 0 4px; }
+        .puck-chat-panel { position: fixed; bottom: 196px; left: 12px; z-index: 210; width: min(340px, calc(100vw - 24px)); height: min(430px, calc(100vh - 230px)); display: none; flex-direction: column; background: var(--card-bg, #1e1e2e); color: inherit; border: 1px solid rgba(233,30,99,0.45); border-radius: 20px; box-shadow: 0 10px 32px rgba(0,0,0,0.45); overflow: hidden; }
+        .puck-chat-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 14px; background: var(--primary-gradient); color: #fff; }
+        .puck-chat-header strong { font-size: 0.95rem; }
+        .puck-chat-header small { display: block; font-size: 0.72rem; opacity: 0.92; }
+        .puck-chat-close { background: none; border: none; color: #fff; font-size: 1.2rem; cursor: pointer; line-height: 1; }
+        .puck-chat-msgs { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+        .puck-msg { max-width: 85%; padding: 8px 11px; border-radius: 16px; font-size: 0.85rem; word-break: break-word; white-space: pre-wrap; }
+        .puck-msg small { display: block; font-size: 0.65rem; opacity: 0.75; margin-bottom: 2px; }
+        .puck-msg.casal { align-self: flex-end; background: var(--primary-color); color: #fff; border-bottom-right-radius: 6px; }
+        .puck-msg.puck { align-self: flex-start; background: rgba(233,30,99,0.14); border: 1px solid rgba(233,30,99,0.35); border-bottom-left-radius: 6px; }
+        .puck-chat-form { display: flex; gap: 8px; padding: 10px; border-top: 1px solid rgba(233,30,99,0.3); }
+        .puck-chat-form input { flex: 1; min-width: 0; }
         .debtor-form-group, .goal-add-form { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 16px; }
         @media (max-width: 550px) { .debtor-form-group, .goal-add-form { flex-direction: column; } }
         .budget-summary-item { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 0.8rem; flex-wrap: wrap; gap: 8px; }
@@ -1235,7 +1256,7 @@
                     <div id="third-parties-container" style="display: none;"><div id="third-parties-list"></div><button type="button" id="add-third-party-btn" class="btn btn-secondary" style="margin-top:8px; width:100%;">+ Adicionar pessoa</button></div>
                     <div class="input-group"><label>Observação</label><input type="text" id="observacao" placeholder="Opcional"></div>
                     <div id="preview-division" style="margin: 8px 0; font-size: 0.75rem;"></div>
-                    <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px;"><button type="button" id="add-expense-btn" class="btn btn-primary" style="flex:1;">💾 Salvar</button><button type="button" id="cancel-edit-btn" class="btn btn-secondary" style="display:none; flex:1;">Cancelar</button></div>
+                    <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px;"><button type="button" id="add-expense-btn" class="btn btn-primary" style="flex:1;">💾 Salvar</button><button type="button" id="cancel-edit-btn" class="btn btn-secondary" style="display:none; flex:1;">Cancelar</button><button type="button" id="clear-expense-btn" class="btn btn-secondary" style="flex:1;">Limpar</button></div>
                 </form>
             </div>
             <div class="card"><button id="quick-expense-btn" class="btn btn-secondary" style="width:100%;">⚡ Despesa rápida</button></div>
@@ -1571,7 +1592,20 @@
     </div>
 </div>
 
-<div class="concierge-container"><div class="concierge-bubble" id="conciergeBubble" style="display: none;"><span id="conciergeMessage"></span></div><div class="concierge-avatar" id="conciergeAvatar"><i class="fas fa-robot"></i></div></div>
+<div class="concierge-container" id="conciergeContainer" style="display:none;"><div class="concierge-bubble" id="conciergeBubble" style="display: none;"><button class="concierge-close" id="conciergeClose" title="Fechar dica" aria-label="Fechar dica">×</button><span id="conciergeMessage"></span></div><div class="concierge-avatar" id="conciergeAvatar" title="Dicas do ciclo (toque para outra)"><i class="fas fa-robot"></i><span class="concierge-badge" id="conciergeBadge"></span></div></div>
+
+<button class="puck-chat-btn" id="puckChatBtn" style="display:none;" title="Conversar com o Puck" aria-label="Conversar com o Puck">🐱<span class="puck-chat-badge" id="puckChatBadge"></span></button>
+<div class="puck-chat-panel" id="puckChatPanel">
+    <div class="puck-chat-header">
+        <div><strong>🐱 Puck</strong><small>O Puck responde em alguns minutos</small></div>
+        <button class="puck-chat-close" id="puckChatClose" aria-label="Fechar chat">×</button>
+    </div>
+    <div class="puck-chat-msgs" id="puckChatMsgs"><div style="text-align:center; opacity:0.75; font-size:0.82rem;">Peça pra lançar, dividir ou conferir o limite.<br>O Puck responde em alguns minutos. 🐾</div></div>
+    <div class="puck-chat-form">
+        <input type="text" id="puckChatInput" placeholder="Ex.: divide 200 pra nós dois" maxlength="1000">
+        <button class="btn btn-primary" id="puckChatSend">Enviar</button>
+    </div>
+</div>
 
 <script>
     // ==================== LISTA DE MELHORIAS ====================
@@ -1767,6 +1801,7 @@
     const themeRef = db.collection(`shared/${COUPLE_ID}/settings`).doc("theme");
     const invoicesRef = db.collection(`shared/${COUPLE_ID}/invoices`);
     const notificationsRef = db.collection(`shared/${COUPLE_ID}/notifications`);
+    const puckChatRef = db.collection(`shared/${COUPLE_ID}/puckChat`);
 
     // ==================== FUNÇÕES DE MÁSCARA DE MOEDA ====================
     function parseMoneyString(str) {
@@ -1943,7 +1978,11 @@
     
     function addMonthsToDateStr(dateStr, monthsToAdd) {
         const date = parseLocalDateToDate(dateStr);
+        const originalDay = date.getDate();
+        date.setDate(1);
         date.setMonth(date.getMonth() + monthsToAdd);
+        const lastDay = new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate();
+        date.setDate(Math.min(originalDay, lastDay));
         const year = date.getFullYear();
         const month = String(date.getMonth() + 1).padStart(2, '0');
         const day = String(date.getDate()).padStart(2, '0');
@@ -2007,6 +2046,9 @@
     let selectedExpenses = new Set();
     let categoryChart = null, compareChart = null, evolutionChart = null;
     let conciergeTimeout = null;
+    let conciergeMsgIndex = 0;
+    let puckChatMessages = [];
+    let puckChatOpen = false;
     let formDirty = false;
     let updateTimeout = null;
     let firstLoad = true;
@@ -2022,7 +2064,7 @@
     let lastMessageReadTimestamp = 0;
     
     const formatMoney = (val) => val.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-    const escapeHtml = (str) => str?.replace(/[&<>]/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[m])) || '';
+    const escapeHtml = (str) => String(str ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
     
     // ==================== FUNÇÃO CALCULAR TOTAL PENDENTE MÊS (CORREÇÃO v2.21) ====================
     function calcularTotalPendenteMes(ano, mes) {
@@ -2150,7 +2192,7 @@
         const targetMonth = `${selectedYear}-${String(selectedMonth+1).padStart(2,'0')}`;
         let total = 0;
         allExpenses.forEach(exp => {
-            if (exp.quitado) return;
+            // Limite = teto do ciclo da fatura: quitado dentro do ciclo continua contando
             if (exp.installmentMonths && exp.installmentMonths.includes(targetMonth)) {
                 const { partner1, partner2 } = calculateMonthlyShare(exp);
                 total += partnerKey === 'partner1' ? partner1 : partner2;
@@ -2335,11 +2377,11 @@
             <div style="margin-bottom: 8px; font-size:0.8rem; opacity:0.8;">📅 Previsão para ${monthName}</div>
             <div class="dashboard-row" style="margin-bottom: 12px;">
                 <div class="dashboard-card" style="background: rgba(233,30,99,0.15);">
-                    <h4>🧑 ${partner1Name}</h4>
+                    <h4>🧑 ${escapeHtml(partner1Name)}</h4>
                     <div class="value">${formatMoney(totalP1)}</div>
                 </div>
                 <div class="dashboard-card" style="background: rgba(233,30,99,0.15);">
-                    <h4>👩 ${partner2Name}</h4>
+                    <h4>👩 ${escapeHtml(partner2Name)}</h4>
                     <div class="value">${formatMoney(totalP2)}</div>
                 </div>
                 <div class="dashboard-card" style="background: rgba(233,30,99,0.15);">
@@ -2349,11 +2391,11 @@
             </div>
             <div class="projection-row">
                 <div class="projection-card" style="flex:1; margin-right:8px;">
-                    <div class="projection-header">📋 Gastos de ${partner1Name}</div>
+                    <div class="projection-header">📋 Gastos de ${escapeHtml(partner1Name)}</div>
                     ${itemsP1.length ? `<div class="projection-list">${itemsP1.map(i => `<div class="projection-item"><span>${escapeHtml(i.desc)}${i.categoria ? ` (${i.categoria})` : ''}</span><span>${formatMoney(i.valor)}</span></div>`).join('')}</div>` : '<div class="info-message">Nenhum gasto</div>'}
                 </div>
                 <div class="projection-card" style="flex:1;">
-                    <div class="projection-header">📋 Gastos de ${partner2Name}</div>
+                    <div class="projection-header">📋 Gastos de ${escapeHtml(partner2Name)}</div>
                     ${itemsP2.length ? `<div class="projection-list">${itemsP2.map(i => `<div class="projection-item"><span>${escapeHtml(i.desc)}${i.categoria ? ` (${i.categoria})` : ''}</span><span>${formatMoney(i.valor)}</span></div>`).join('')}</div>` : '<div class="info-message">Nenhum gasto</div>'}
                 </div>
             </div>
@@ -2370,7 +2412,7 @@
         const split = exp.splitType;
         let p1=0, p2=0;
         if (split === '50-50') { p1 = valorAposTerceiros/2; p2 = valorAposTerceiros/2; }
-        else if (split === 'custom-percent') { const perc = exp.customPercent||50; p1 = valorAposTerceiros*perc/100; p2 = valorAposTerceiros*(100-perc)/100; }
+        else if (split === 'custom-percent') { const perc = (exp.customPercent === null || exp.customPercent === undefined || isNaN(exp.customPercent)) ? 50 : exp.customPercent; p1 = valorAposTerceiros*perc/100; p2 = valorAposTerceiros*(100-perc)/100; }
         else if (split === 'proportional-income') { const total = incomes.partner1+incomes.partner2; if(total>0){ p1 = valorAposTerceiros*incomes.partner1/total; p2 = valorAposTerceiros*incomes.partner2/total; } else { p1=p2=valorAposTerceiros/2; } }
         else if (split === '100-payer') { if(exp.paidBy==='partner1'){ p1=valorAposTerceiros; p2=0; } else if(exp.paidBy==='partner2'){ p1=0; p2=valorAposTerceiros; } else { p1=p2=valorAposTerceiros/2; } }
         else { p1=p2=valorAposTerceiros/2; }
@@ -2425,12 +2467,14 @@
         });
     }
     function updateCategoryChart(labels, data) {
+        const clean = labels.map((l, i) => ({ label: (l && l !== 'undefined') ? String(l) : 'Outros', value: Number(data[i]) || 0 })).filter(x => x.value > 0);
+        labels = clean.map(x => x.label); data = clean.map(x => x.value);
         const hash = JSON.stringify({ labels, data });
         if (hash === lastChartData.categoryHash) return;
         lastChartData.categoryHash = hash;
         if (categoryChart) categoryChart.destroy();
         const ctxChart = document.getElementById('categoryChart').getContext('2d');
-        categoryChart = new Chart(ctxChart, { type: 'pie', data: { labels, datasets: [{ data, backgroundColor: ['var(--primary-color)','#ff6b9d','#c2185b','#f48fb1','#f06292','#ec407a'] }] } });
+        categoryChart = new Chart(ctxChart, { type: 'pie', data: { labels, datasets: [{ data, backgroundColor: labels.map((_, i) => ['#e91e63','#ff6b9d','#c2185b','#f48fb1','#f06292','#ec407a','#ad1457','#f8bbd0'][i % 8]) }] } });
     }
     function updateCompareChart(partner1Value, partner2Value) {
         const hash = JSON.stringify({ partner1Value, partner2Value });
@@ -2639,6 +2683,26 @@
     }
 
     // ==================== SALVAR DESPESA ====================
+    function clearExpenseForm() {
+        document.getElementById('expense-form').reset();
+        document.getElementById('descricao').value = '';
+        document.getElementById('valor-total').value = '';
+        document.getElementById('observacao').value = '';
+        document.getElementById('custom-split').value = '';
+        document.getElementById('parcelas').value = 1;
+        document.getElementById('parcelasPagas').value = 0;
+        document.getElementById('start-date').value = getLocalDateString();
+        document.getElementById('add-expense-btn').textContent = '💾 Salvar';
+        document.getElementById('cancel-edit-btn').style.display = 'none';
+        document.getElementById('custom-split').style.display = 'none';
+        thirdParties = [];
+        renderThirdParties();
+        document.getElementById('third-parties-container').style.display = 'none';
+        document.getElementById('has-third-parties').value = 'no';
+        editingDocId = null;
+        formDirty = false;
+        updatePreviewDivision();
+    }
     async function saveExpense() {
         const descricao = document.getElementById('descricao').value.trim();
         const valorTotal = parseMoneyString(document.getElementById('valor-total').value);
@@ -2674,10 +2738,14 @@
             startDate: startDateStr, paidBy, splitType, customPercent,
             categoria, observacao, installmentMonths,
             thirdParties: thirdPartiesToSave,
-            quitado: false,
+            quitado: editingDocId ? !!(allExpenses.find(e => e.id === editingDocId)?.quitado) : false,
             updatedAt: firebase.firestore.FieldValue.serverTimestamp()
         };
         if (!editingDocId) expenseData.createdAt = firebase.firestore.FieldValue.serverTimestamp();
+        const saveBtn = document.getElementById('add-expense-btn');
+        if (saveBtn.disabled) return;
+        saveBtn.disabled = true;
+        try {
         if (editingDocId) {
             await expensesRef.doc(editingDocId).update(expenseData);
             await addNotification('expense_updated', `editou a despesa "${descricao}"`);
@@ -2690,19 +2758,15 @@
                 await expensesRef.doc(newRef.id).update({ recurringTemplateId: templateRef.id, recorrente: 'monthly' });
             }
         }
-        document.getElementById('expense-form').reset();
-        document.getElementById('parcelas').value = 1;
-        document.getElementById('parcelasPagas').value = 0;
-        document.getElementById('start-date').value = getLocalDateString();
-        document.getElementById('add-expense-btn').textContent = '💾 Salvar';
-        document.getElementById('cancel-edit-btn').style.display = 'none';
-        thirdParties = [];
-        document.getElementById('third-parties-container').style.display = 'none';
-        document.getElementById('has-third-parties').value = 'no';
-        editingDocId = null;
-        formDirty = false;
+        clearExpenseForm();
         Swal.fire('Despesa salva!', '', 'success');
         debouncedUpdateDashboard();
+        } catch (error) {
+            console.error('Erro ao salvar despesa:', error);
+            Swal.fire('Erro ao salvar', 'Não foi possível salvar a despesa. Verifique a conexão e tente novamente.', 'error');
+        } finally {
+            saveBtn.disabled = false;
+        }
     }
     
     // ========== GERAÇÃO DE RECORRENTES (CORRIGIDA v2.17) ==========
@@ -2723,6 +2787,9 @@
             const templateDoc = await recurringRef.doc(template.id).get();
             if (!templateDoc.exists) continue;
 
+            // Anti-duplicacao: ja existe despesa deste template neste ciclo?
+            const jaExiste = allExpenses.some(exp => exp.recurringTemplateId === template.id && exp.installmentMonths?.includes(targetMonth));
+            if (jaExiste) continue;
             const controlId = `${template.id}_${targetMonth}`;
             const controlDoc = recurringControlRef.doc(controlId);
 
@@ -2737,12 +2804,20 @@
                         month: targetMonth
                     });
 
-                    const firstDay = new Date(selectedYear, selectedMonth, 1);
-                    const firstDayStr = `${firstDay.getFullYear()}-${String(firstDay.getMonth()+1).padStart(2,'0')}-01`;
-                    const newInstallments = generateInstallmentMonths(firstDayStr, template.parcelas, 0);
+                    // Preserva o dia de vencimento do template dentro do ciclo (fecha dia 2):
+                    // dia 1 cai na fatura anterior, entao o minimo e dia 2 do mes alvo.
+                    const templateDay = parseInt((template.startDate || '').split('-')[2]) || 2;
+                    const lastDayTarget = new Date(targetYear, targetMonthNum, 0).getDate();
+                    const dueDay = Math.min(Math.max(templateDay, 2), lastDayTarget);
+                    const firstDayStr = `${targetYear}-${String(targetMonthNum).padStart(2,'0')}-${String(dueDay).padStart(2,'0')}`;
+                    // Recorrente mensal gera 1 parcela no ciclo, mesmo se template era parcelado
+                    const newInstallments = generateInstallmentMonths(firstDayStr, 1, 0);
                     const expenseData = {
                         ...template,
                         startDate: firstDayStr,
+                        parcelas: 1,
+                        parcelasPagas: 0,
+                        valorTotal: template.valorTotal / (template.parcelas || 1),
                         installmentMonths: newInstallments,
                         createdAt: firebase.firestore.FieldValue.serverTimestamp(),
                         updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
@@ -2845,12 +2920,14 @@
     function checkLimitsAndAlert() {
         const targetMonth = `${selectedYear}-${String(selectedMonth+1).padStart(2,'0')}`;
         let totalP1=0, totalP2=0;
-        allExpenses.filter(exp => exp.installmentMonths?.includes(targetMonth) && !exp.quitado).forEach(exp => {
+        allExpenses.filter(exp => exp.installmentMonths?.includes(targetMonth)).forEach(exp => {
             const { partner1, partner2 } = calculateMonthlyShare(exp);
             totalP1 += partner1; totalP2 += partner2;
         });
         renderLimitAlerts();
         updateProfileModal();
+        refreshConciergeAlert();
+        checkLimitMilestonesBridge();
     }
     
     // ==================== CATEGORIAS ====================
@@ -2950,10 +3027,10 @@
     
     // ==================== UI NAMES ====================
     function updateUIWithNames() {
-        document.getElementById('gasto-partner1-label').innerHTML = `🧑 Gasto de ${partner1Name}`;
-        document.getElementById('gasto-partner2-label').innerHTML = `👩 Gasto de ${partner2Name}`;
-        document.getElementById('recurring-partner1-label').innerHTML = `🧑 Gasto recorrente de ${partner1Name}`;
-        document.getElementById('recurring-partner2-label').innerHTML = `👩 Gasto recorrente de ${partner2Name}`;
+        document.getElementById('gasto-partner1-label').innerHTML = `🧑 Gasto de ${escapeHtml(partner1Name)}`;
+        document.getElementById('gasto-partner2-label').innerHTML = `👩 Gasto de ${escapeHtml(partner2Name)}`;
+        document.getElementById('recurring-partner1-label').innerHTML = `🧑 Gasto recorrente de ${escapeHtml(partner1Name)}`;
+        document.getElementById('recurring-partner2-label').innerHTML = `👩 Gasto recorrente de ${escapeHtml(partner2Name)}`;
         const avatar = document.getElementById('userAvatar');
         const userNameSpan = document.getElementById('user-name-display');
         if (avatar) avatar.innerText = currentPartnerId === 'partner1' ? partner1Name.substring(0,2).toUpperCase() : partner2Name.substring(0,2).toUpperCase();
@@ -3356,7 +3433,7 @@
         const totalGeral = totalP1 + totalP2;
         
         body.innerHTML = `
-            <div class="invoice-detail-partner-title">🧑 ${partner1Name}</div>
+            <div class="invoice-detail-partner-title">🧑 ${escapeHtml(partner1Name)}</div>
             <div class="invoice-detail-item">
                 <span class="label">📌 Gastos normais</span>
                 <span class="value">${formatMoney(p1Normal)}</span>
@@ -3371,11 +3448,11 @@
             </div>
             <div class="invoice-detail-divider"></div>
             <div class="invoice-detail-item" style="background: rgba(233,30,99,0.12);">
-                <span class="label" style="font-weight:700;">💰 Total ${partner1Name}</span>
+                <span class="label" style="font-weight:700;">💰 Total ${escapeHtml(partner1Name)}</span>
                 <span class="value invoice-detail-total">${formatMoney(totalP1)}</span>
             </div>
             
-            <div class="invoice-detail-partner-title" style="margin-top: 20px;">👩 ${partner2Name}</div>
+            <div class="invoice-detail-partner-title" style="margin-top: 20px;">👩 ${escapeHtml(partner2Name)}</div>
             <div class="invoice-detail-item">
                 <span class="label">📌 Gastos normais</span>
                 <span class="value">${formatMoney(p2Normal)}</span>
@@ -3390,7 +3467,7 @@
             </div>
             <div class="invoice-detail-divider"></div>
             <div class="invoice-detail-item" style="background: rgba(233,30,99,0.12);">
-                <span class="label" style="font-weight:700;">💰 Total ${partner2Name}</span>
+                <span class="label" style="font-weight:700;">💰 Total ${escapeHtml(partner2Name)}</span>
                 <span class="value invoice-detail-total">${formatMoney(totalP2)}</span>
             </div>
             
@@ -3454,12 +3531,29 @@
 
             const newParcelasPagas = (expense.parcelasPagas || 0) + qtd;
             const newInstallmentMonths = generateInstallmentMonths(expense.startDate, expense.parcelas, newParcelasPagas);
-            
-            await expensesRef.doc(expenseId).update({
+            // Valor puxado conta no ciclo atual: vira despesa propria na fatura corrente
+            // (dia 2 do mes da fatura atual), com mesma divisao/categoria da original.
+            const faturaAtual = getFaturaMonthYearFromDateStr(getCurrentDateRecife());
+            const dataPuxada = `${faturaAtual}-02`;
+            const valorPuxado = (expense.valorTotal / expense.parcelas) * qtd;
+            const batchPuxar = db.batch();
+            batchPuxar.update(expensesRef.doc(expenseId), {
                 parcelasPagas: newParcelasPagas,
                 installmentMonths: newInstallmentMonths,
                 updatedAt: firebase.firestore.FieldValue.serverTimestamp()
             });
+            batchPuxar.set(expensesRef.doc(), {
+                descricao: `${expense.descricao} (${qtd} parcela(s) puxada(s))`,
+                valorTotal: valorPuxado, parcelas: 1, parcelasPagas: 0,
+                startDate: dataPuxada, paidBy: expense.paidBy, splitType: expense.splitType,
+                customPercent: expense.customPercent ?? null, categoria: expense.categoria || 'Geral',
+                observacao: expense.observacao || '', thirdParties: (expense.thirdParties || []).map(tp => ({ ...tp, valor: (tp.valor || 0) * qtd })),
+                installmentMonths: generateInstallmentMonths(dataPuxada, 1, 0),
+                quitado: false, parcelasPuxadasDe: expenseId,
+                createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+                updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+            });
+            await batchPuxar.commit();
 
             await addNotification('parcelas_puxadas', `puxou ${qtd} parcela(s) de "${expense.descricao}" para a fatura atual (total parcelas pagas: ${newParcelasPagas})`);
             Swal.fire('Sucesso!', `${qtd} parcela(s) puxada(s) para a fatura atual.`, 'success');
@@ -3480,7 +3574,7 @@
         let totalGasto = 0;
 
         allExpenses.forEach(exp => {
-            if (exp.quitado) return;
+            // Quitado no ciclo continua contando para o limite/meta restante
             if (exp.installmentMonths && exp.installmentMonths.includes(targetMonth)) {
                 const { partner1, partner2 } = calculateMonthlyShare(exp);
                 totalGasto += partnerKey === 'partner1' ? partner1 : partner2;
@@ -3497,6 +3591,16 @@
 
         container.style.display = 'flex';
         const restante = limite - totalGasto;
+        // Ritmo do ciclo: dias ate o fechamento (dia 2 do mes seguinte ao da fatura)
+        let ritmoHtml = '';
+        if (targetMonth === getFaturaMonthYearFromDateStr(getCurrentDateRecife())) {
+            const hoje = parseLocalDateToDate(getCurrentDateRecife());
+            const [ty, tm] = targetMonth.split('-').map(Number);
+            const fechamento = new Date(ty, tm, 2); // dia 2 do mes seguinte (tm e 1-based)
+            const diasRestantes = Math.max(0, Math.ceil((fechamento - hoje) / 86400000));
+            const porDia = diasRestantes > 0 ? Math.max(0, restante) / diasRestantes : 0;
+            ritmoHtml = `<br><span style="font-size: 0.85rem;">⏳ ${diasRestantes} dia(s) até o fechamento (dia 2)${restante > 0 && diasRestantes > 0 ? ` • ${formatMoney(porDia)}/dia restantes` : ''}</span>`;
+        }
         const restanteFormatado = formatMoney(Math.max(0, restante));
         const totalFormatado = formatMoney(totalGasto);
         const limiteFormatado = formatMoney(limite);
@@ -3508,7 +3612,7 @@
                     <i class="fas fa-bullseye" style="color: var(--primary-color);"></i>
                     <strong>Sua meta mensal:</strong> ${limiteFormatado}
                     <br>
-                    <span style="font-size: 0.85rem;">Gasto até o momento: ${totalFormatado}</span>
+                    <span style="font-size: 0.85rem;">Gasto até o momento: ${totalFormatado}</span>${ritmoHtml}
                 </div>
                 <div>
                     <span class="restante-valor restante-ok">💰 ${restanteFormatado}</span>
@@ -3522,7 +3626,7 @@
                     <i class="fas fa-exclamation-triangle" style="color: #f44336;"></i>
                     <strong>⚠️ Meta mensal ultrapassada!</strong>
                     <br>
-                    <span style="font-size: 0.85rem;">Limite: ${limiteFormatado} | Gasto: ${totalFormatado}</span>
+                    <span style="font-size: 0.85rem;">Limite: ${limiteFormatado} | Gasto: ${totalFormatado}</span>${ritmoHtml}
                 </div>
                 <div>
                     <span class="restante-valor restante-ultrapassado">🚨 Excedido em ${formatMoney(excedido)}</span>
@@ -3979,7 +4083,7 @@
         await incomesRef.set({ income1: i1, income2: i2 });
         incomes.partner1 = i1; incomes.partner2 = i2;
         const total = i1+i2, p1 = total>0?(i1/total*100).toFixed(1):50, p2 = total>0?(i2/total*100).toFixed(1):50;
-        document.getElementById('income-summary').innerHTML = `${partner1Name}: ${formatMoney(i1)} (${p1}%)<br>${partner2Name}: ${formatMoney(i2)} (${p2}%)`;
+        document.getElementById('income-summary').innerHTML = `${escapeHtml(partner1Name)}: ${formatMoney(i1)} (${p1}%)<br>${escapeHtml(partner2Name)}: ${formatMoney(i2)} (${p2}%)`;
         await addNotification('income_updated', `atualizou as rendas: ${partner1Name}=${formatMoney(i1)}, ${partner2Name}=${formatMoney(i2)}`);
         Swal.fire('Rendas salvas!','','success');
         debouncedUpdateDashboard();
@@ -4008,13 +4112,13 @@
         const paidBy = document.getElementById('paid-by').value;
         let p1=0, p2=0;
         if (splitType === '50-50') { p1 = valorAposTerceiros/2; p2 = valorAposTerceiros/2; }
-        else if (splitType === 'custom-percent') { const perc = parseFloat(document.getElementById('custom-split').value)||50; p1 = valorAposTerceiros*perc/100; p2 = valorAposTerceiros*(100-perc)/100; }
+        else if (splitType === 'custom-percent') { const percRaw = parseFloat(document.getElementById('custom-split').value); const perc = isNaN(percRaw) ? 50 : percRaw; p1 = valorAposTerceiros*perc/100; p2 = valorAposTerceiros*(100-perc)/100; }
         else if (splitType === 'proportional-income') { const total = incomes.partner1+incomes.partner2; if(total>0){ p1 = valorAposTerceiros*incomes.partner1/total; p2 = valorAposTerceiros*incomes.partner2/total; } else { p1=p2=valorAposTerceiros/2; } }
         else if (splitType === '100-payer') { if(paidBy==='partner1'){ p1=valorAposTerceiros; p2=0; } else if(paidBy==='partner2'){ p1=0; p2=valorAposTerceiros; } else { p1=p2=valorAposTerceiros/2; } }
         else { p1=p2=valorAposTerceiros/2; }
         let preview = `💰 Parcela: ${formatMoney(parcelaValor)} | `;
         if (thirdParties.length) preview += `👥 Terceiros: ${formatMoney(totalTerceiros)} | `;
-        preview += `💑 Casal paga: ${formatMoney(valorAposTerceiros)}<br>🧑 ${partner1Name}: ${formatMoney(p1)} | 👩 ${partner2Name}: ${formatMoney(p2)}`;
+        preview += `💑 Casal paga: ${formatMoney(valorAposTerceiros)}<br>🧑 ${escapeHtml(partner1Name)}: ${formatMoney(p1)} | 👩 ${escapeHtml(partner2Name)}: ${formatMoney(p2)}`;
         document.getElementById('preview-division').innerHTML = preview;
     }
     
@@ -4161,6 +4265,15 @@
         const tbody = document.getElementById('tabela-historico');
         if (!tbody) return;
         const targetMonth = `${selectedYear}-${String(selectedMonth+1).padStart(2,'0')}`;
+        // Base sempre do mes selecionado (carrega na abertura e ao trocar de mes)
+        let base = allExpenses.filter(exp => exp.installmentMonths?.includes(targetMonth));
+        const fDesc = document.getElementById('filter-desc')?.value.toLowerCase() || '';
+        const fCat = document.getElementById('filter-category')?.value || '';
+        const fPayer = document.getElementById('filter-payer')?.value || '';
+        if (fDesc) base = base.filter(e => e.descricao.toLowerCase().includes(fDesc));
+        if (fCat) base = base.filter(e => e.categoria === fCat);
+        if (fPayer === 'partner1' || fPayer === 'partner2') base = base.filter(e => e.paidBy === fPayer);
+        currentDisplayExpenses = base;
         let items = [];
         for (const exp of currentDisplayExpenses) {
             const dueDate = getInstallmentDateForMonth(exp, targetMonth);
@@ -4168,11 +4281,8 @@
             const { partner1, partner2 } = calculateMonthlyShare(exp);
             items.push({ ...exp, dueDate, valorMes: partner1+partner2 });
         }
-        items.sort((a, b) => (b.createdAt?.toDate?.() || 0) - (a.createdAt?.toDate?.() || 0));
         const sortSelect = document.getElementById('sort-order');
-        if (sortSelect && sortSelect.value !== 'date_asc') {
-            items = sortHistoryItems(items, sortSelect.value);
-        }
+        items = sortHistoryItems(items, sortSelect ? sortSelect.value : 'date_desc');
         if (items.length === 0) { tbody.innerHTML = '<tr><td colspan="7" style="text-align:center">Nenhuma despesa<\/td><\/tr>'; return; }
         tbody.innerHTML = items.map(exp => {
             const parcelaValor = exp.valorTotal / exp.parcelas;
@@ -4256,7 +4366,7 @@
         document.getElementById('start-date').value = exp.startDate.slice(0,10);
         document.getElementById('paid-by').value = exp.paidBy;
         document.getElementById('split-type').value = exp.splitType;
-        document.getElementById('custom-split').value = exp.customPercent || '';
+        document.getElementById('custom-split').value = (exp.customPercent === null || exp.customPercent === undefined) ? '' : exp.customPercent;
         document.getElementById('categoria').value = exp.categoria || '';
         document.getElementById('recorrente').value = exp.recurringTemplateId ? 'monthly' : 'none';
         document.getElementById('observacao').value = exp.observacao || '';
@@ -4554,24 +4664,192 @@
         }
     }
     
-    // ==================== CONCIERGE ====================
-    function getConciergeMessage(page) {
-        const msgs = {
-            0: `💡 Clique no logo 🔹 para melhorias. Clique no "Total a receber" 🔹 para devedores. Veja suas metas no card "Metas do Casal".`,
-            1: `📊 Gastos pendentes e quitados de ${partner1Name}. Use "Puxar" para adiantar parcelas. Veja o card de meta restante.`,
-            2: `📊 Gastos pendentes e quitados de ${partner2Name}. Use "Puxar" para adiantar parcelas. Cartão Atacadão no topo. Veja o card de meta restante.`,
-            3: `➕ Adicione despesas com categoria "Cartão Atacadão 💳" e veja no painel.`,
-            4: `📋 Histórico mostra todas as despesas (pendentes e quitadas).`,
-            5: `💬 Mural com mensagens mais recentes no topo. Alertas de novas mensagens na página inicial.`
+    // ==================== CONCIERGE INTELIGENTE (dados reais do ciclo) ====================
+    // Ciclo da fatura: dia 2 do mes da fatura ate dia 1 do mes seguinte; fecha dia 2.
+    // Limite pessoal por ciclo contando quitados e pendentes.
+    function getCycleStats() {
+        const hojeStr = getCurrentDateRecife();
+        const cycle = getFaturaMonthYearFromDateStr(hojeStr);
+        const [cy, cm] = cycle.split('-').map(Number);
+        const inicio = new Date(cy, cm - 1, 2);
+        const fechamento = new Date(cy, cm, 2);
+        const hoje = parseLocalDateToDate(hojeStr);
+        const diasCiclo = Math.max(1, Math.round((fechamento - inicio) / 86400000));
+        const diasDecorridos = Math.min(diasCiclo, Math.max(1, Math.round((hoje - inicio) / 86400000) + 1));
+        const diasRestantes = Math.max(0, Math.ceil((fechamento - hoje) / 86400000));
+        let totalP1 = 0, totalP2 = 0;
+        const catMap = new Map();
+        allExpenses.forEach(exp => {
+            if (exp.installmentMonths && exp.installmentMonths.includes(cycle)) {
+                const { partner1, partner2 } = calculateMonthlyShare(exp);
+                totalP1 += partner1; totalP2 += partner2;
+                const cat = exp.categoria || 'Outros';
+                catMap.set(cat, (catMap.get(cat) || 0) + partner1 + partner2);
+            }
+        });
+        let maiorCategoria = null;
+        catMap.forEach((valor, nome) => { if (!maiorCategoria || valor > maiorCategoria.valor) maiorCategoria = { nome, valor }; });
+        const parceiro = (key, nome, total) => {
+            const limite = limits[key] || 0;
+            return { key, nome, total, limite, pct: limite > 0 ? (total / limite) * 100 : null, restante: limite - total };
         };
-        return msgs[page] || `Página ${page+1}`;
+        return {
+            cycle, diasCiclo, diasDecorridos, diasRestantes,
+            pctCiclo: (diasDecorridos / diasCiclo) * 100,
+            partner1: parceiro('partner1', partner1Name || 'Parceiro 1', totalP1),
+            partner2: parceiro('partner2', partner2Name || 'Parceiro 2', totalP2),
+            faturaPrevista: totalP1 + totalP2,
+            maiorCategoria
+        };
     }
-    function showConciergeMessage(msg, dur=6000) { const b = document.getElementById('conciergeBubble'); if(!b) return; document.getElementById('conciergeMessage').innerText = msg; b.style.display='block'; if(conciergeTimeout) clearTimeout(conciergeTimeout); conciergeTimeout = setTimeout(()=>b.style.display='none', dur); }
-    function updateConciergeForPage(page) { showConciergeMessage(getConciergeMessage(page), 5000); }
+
+    function buildConciergeMessages() {
+        const st = getCycleStats();
+        const msgs = [];
+        const eu = currentPartnerId === 'partner2' ? st.partner2 : st.partner1;
+        const outro = eu.key === 'partner1' ? st.partner2 : st.partner1;
+        // Alertas primeiro
+        [st.partner1, st.partner2].forEach(p => {
+            if (p.pct !== null && p.pct >= 100) msgs.push(`🚨 ${p.nome} estourou o limite do ciclo: ${formatMoney(p.total)} de ${formatMoney(p.limite)} (${Math.round(p.pct)}%). Hora de frear até o fechamento!`);
+            else if (p.pct !== null && p.pct >= 90) msgs.push(`⚠️ ${p.nome} está em ${Math.round(p.pct)}% do limite (${formatMoney(p.total)} de ${formatMoney(p.limite)}). Restam só ${formatMoney(Math.max(0, p.restante))}.`);
+            else if (p.pct !== null && p.pct >= 80) msgs.push(`👀 ${p.nome} já usou ${Math.round(p.pct)}% do limite do ciclo. Restam ${formatMoney(Math.max(0, p.restante))} até fechar.`);
+        });
+        if (eu.pct !== null && eu.pct < 80) msgs.push(`📊 ${eu.nome}, você está em ${Math.round(eu.pct)}% do seu limite: ${formatMoney(eu.total)} de ${formatMoney(eu.limite)}. Restam ${formatMoney(Math.max(0, eu.restante))}.`);
+        if (outro.pct !== null && outro.pct < 80) msgs.push(`📊 ${outro.nome} está em ${Math.round(outro.pct)}% do limite (${formatMoney(outro.total)} de ${formatMoney(outro.limite)}).`);
+        msgs.push(`🧾 Fatura prevista do ciclo: ${formatMoney(st.faturaPrevista)} — fecha em ${st.diasRestantes} dia(s), no dia 2.`);
+        if (eu.limite > 0) {
+            const gastoDia = eu.total / st.diasDecorridos;
+            const permitidoDia = eu.limite / st.diasCiclo;
+            const projecao = gastoDia * st.diasCiclo;
+            msgs.push(gastoDia <= permitidoDia
+                ? `✅ Ritmo ok, ${eu.nome}: ${formatMoney(gastoDia)}/dia (o limite permite ${formatMoney(permitidoDia)}/dia). Nesse ritmo fecha em ${formatMoney(projecao)}.`
+                : `🐢 Ritmo acima do limite, ${eu.nome}: ${formatMoney(gastoDia)}/dia contra ${formatMoney(permitidoDia)}/dia permitidos. Nesse ritmo fecha em ${formatMoney(projecao)} — acima dos ${formatMoney(eu.limite)}.`);
+            if (eu.restante > 0 && st.diasRestantes > 0) msgs.push(`💰 Dá pra gastar até ${formatMoney(eu.restante / st.diasRestantes)}/dia nos ${st.diasRestantes} dia(s) até o fechamento sem passar do limite.`);
+        }
+        if (st.maiorCategoria) msgs.push(`🏆 Maior categoria do ciclo: ${st.maiorCategoria.nome}, com ${formatMoney(st.maiorCategoria.valor)}.`);
+        msgs.push(`⏳ Ciclo ${Math.round(st.pctCiclo)}% decorrido (dia ${st.diasDecorridos} de ${st.diasCiclo}). Toque no robô pra outra dica, ou fale com o Puck no botão 🐱.`);
+        return msgs;
+    }
+
+    function getConciergeMessage(page) {
+        const msgs = buildConciergeMessages();
+        if (!msgs.length) return 'Sem dados do ciclo ainda.';
+        const msg = msgs[conciergeMsgIndex % msgs.length];
+        conciergeMsgIndex++;
+        return msg;
+    }
+    function showConciergeMessage(msg, dur=8000) { const b = document.getElementById('conciergeBubble'); if(!b) return; document.getElementById('conciergeMessage').innerText = msg; b.style.display='block'; if(conciergeTimeout) clearTimeout(conciergeTimeout); conciergeTimeout = setTimeout(()=>b.style.display='none', dur); }
+    function updateConciergeForPage(page) {
+        // Some na pagina Nova (3) para nao cobrir o botao Salvar
+        const cont = document.getElementById('conciergeContainer');
+        if (cont) cont.style.display = page === 3 ? 'none' : 'flex';
+        const chatBtn = document.getElementById('puckChatBtn');
+        if (chatBtn) chatBtn.style.display = page === 3 ? 'none' : 'flex';
+        if (page === 3 && puckChatOpen) togglePuckChat(false);
+        if (page !== 3) showConciergeMessage(getConciergeMessage(page), 6000);
+    }
+    function refreshConciergeAlert() {
+        const avatar = document.getElementById('conciergeAvatar');
+        const badge = document.getElementById('conciergeBadge');
+        if (!avatar || !currentPartnerId) return;
+        const st = getCycleStats();
+        const pior = Math.max(st.partner1.pct ?? 0, st.partner2.pct ?? 0);
+        avatar.classList.remove('alerta-80', 'alerta-90', 'alerta-100');
+        if (pior >= 100) avatar.classList.add('alerta-100');
+        else if (pior >= 90) avatar.classList.add('alerta-90');
+        else if (pior >= 80) avatar.classList.add('alerta-80');
+        if (badge) {
+            badge.style.display = pior >= 80 ? 'block' : 'none';
+            badge.innerText = pior >= 80 ? `${Math.round(pior)}%` : '';
+        }
+    }
+
+    // ==================== PONTE NATIVA: marcos de limite (Kodular) ====================
+    // No app Android (WebViewer Kodular) avisa 80/90/100% do limite do parceiro
+    // logado neste aparelho, uma vez por marco/ciclo. No navegador, nada acontece.
+    function checkLimitMilestonesBridge() {
+        try {
+            if (!currentPartnerId) return;
+            const ponte = window.Kodular || window.AppInventor;
+            if (!ponte || typeof ponte.setWebViewString !== 'function') return;
+            const st = getCycleStats();
+            const eu = currentPartnerId === 'partner2' ? st.partner2 : st.partner1;
+            if (eu.limite <= 0 || eu.pct === null) return;
+            const storageKey = `puck_limites_avisados_${st.cycle}_${currentPartnerId}`;
+            let avisados = [];
+            try { avisados = JSON.parse(localStorage.getItem(storageKey) || '[]'); } catch (e) { avisados = []; }
+            const novos = [80, 90, 100].filter(m => eu.pct >= m && !avisados.includes(m));
+            if (!novos.length) return;
+            const payload = novos.map(m => ({
+                codigo: 700000 + (currentPartnerId === 'partner2' ? 2000 : 1000) + m,
+                titulo: 'Cash Casal',
+                texto: m >= 100
+                    ? `${eu.nome}, você atingiu o limite do ciclo: ${formatMoney(eu.total)} de ${formatMoney(eu.limite)}. Hora de frear até o fechamento (dia 2).`
+                    : `${eu.nome}, você já usou ${m}% do limite do ciclo: ${formatMoney(eu.total)} de ${formatMoney(eu.limite)}. Restam ${formatMoney(Math.max(0, eu.restante))}.`,
+                percentual: m
+            }));
+            ponte.setWebViewString('LIMITES::' + JSON.stringify(payload));
+            localStorage.setItem(storageKey, JSON.stringify([...avisados, ...novos]));
+        } catch (e) { console.warn('Ponte LIMITES falhou:', e); }
+    }
+
+    // ==================== CHAT COM O PUCK ====================
+    // Colecao shared/coupleData/puckChat {autor, texto, criadoEm, de: 'casal'|'puck', lida}
+    // O cliente so grava/le; quem responde e o Puck, fora do app, em alguns minutos.
+    function renderPuckChat() {
+        const container = document.getElementById('puckChatMsgs');
+        const badge = document.getElementById('puckChatBadge');
+        if (!container) return;
+        const naoLidas = puckChatMessages.filter(m => m.de === 'puck' && !m.lida).length;
+        if (badge) {
+            badge.style.display = (!puckChatOpen && naoLidas > 0) ? 'flex' : 'none';
+            badge.innerText = naoLidas > 9 ? '9+' : String(naoLidas);
+        }
+        if (!puckChatMessages.length) {
+            container.innerHTML = '<div style="text-align:center; opacity:0.75; font-size:0.82rem;">Peça pra lançar, dividir ou conferir o limite.<br>O Puck responde em alguns minutos. 🐾</div>';
+            return;
+        }
+        container.innerHTML = puckChatMessages.map(m => {
+            const quando = m.criadoEm?.toDate ? m.criadoEm.toDate().toLocaleString('pt-BR', { timeZone: TIMEZONE, day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
+            const quem = m.de === 'puck' ? '🐱 Puck' : escapeHtml(m.autor || 'Casal');
+            return `<div class="puck-msg ${m.de === 'puck' ? 'puck' : 'casal'}"><small>${quem}${quando ? ' • ' + quando : ''}</small>${escapeHtml(m.texto || '')}</div>`;
+        }).join('');
+        container.scrollTop = container.scrollHeight;
+    }
+    async function markPuckChatRead() {
+        const pendentes = puckChatMessages.filter(m => m.de === 'puck' && !m.lida);
+        if (!pendentes.length) return;
+        try {
+            const batch = db.batch();
+            pendentes.forEach(m => batch.update(puckChatRef.doc(m.id), { lida: true }));
+            await batch.commit();
+        } catch (e) { console.warn('Marcar chat do Puck como lido falhou:', e); }
+    }
+    function togglePuckChat(open) {
+        puckChatOpen = typeof open === 'boolean' ? open : !puckChatOpen;
+        const panel = document.getElementById('puckChatPanel');
+        if (panel) panel.style.display = puckChatOpen ? 'flex' : 'none';
+        if (puckChatOpen) { renderPuckChat(); markPuckChatRead(); document.getElementById('puckChatInput')?.focus(); }
+        else renderPuckChat();
+    }
+    async function sendPuckChatMessage() {
+        const input = document.getElementById('puckChatInput');
+        const texto = (input?.value || '').trim();
+        if (!texto) return;
+        const autor = currentPartnerId === 'partner1' ? partner1Name : partner2Name;
+        input.value = '';
+        try {
+            await puckChatRef.add({ autor, texto, criadoEm: firebase.firestore.FieldValue.serverTimestamp(), de: 'casal', lida: false });
+        } catch (e) {
+            console.error('Enviar mensagem ao Puck falhou:', e);
+            input.value = texto;
+            Swal.fire('Ops', 'Não consegui enviar. Confira a conexão e tente de novo.', 'error');
+        }
+    }
     
     // ==================== EXPORT / IMPORT ====================
     async function exportAllData() {
-        const collections = ['expenses', 'budgets', 'recurring', 'recurring_control', 'debtors', 'messages', 'goals', 'individualGoals', 'categories', 'invoices', 'notifications'];
+        const collections = ['expenses', 'budgets', 'recurring', 'recurring_control', 'debtors', 'messages', 'goals', 'individualGoals', 'categories', 'invoices', 'notifications', 'puckChat'];
         const settingsDocs = ['savingsGoal', 'names', 'incomes', 'limits', 'theme'];
         const data = {};
         for (const col of collections) {
@@ -4587,25 +4865,68 @@
         await addNotification('export_backup', `exportou backup manual (JSON)`);
     }
     async function importAllData(file) {
+        const confirmacao = await Swal.fire({
+            title: '⚠️ Restaurar backup?',
+            text: 'Isso APAGA os dados atuais e substitui pelos do arquivo. Exporte um backup antes se tiver dúvida.',
+            icon: 'warning', showCancelButton: true,
+            confirmButtonText: 'Sim, restaurar', cancelButtonText: 'Cancelar',
+            input: 'text', inputLabel: 'Digite RESTAURAR para confirmar',
+            inputValidator: (v) => v !== 'RESTAURAR' ? 'Digite RESTAURAR para confirmar' : undefined
+        });
+        if (!confirmacao.isConfirmed) return;
+        const reviveTimestamps = (obj) => {
+            if (Array.isArray(obj)) return obj.map(reviveTimestamps);
+            if (obj && typeof obj === 'object') {
+                if (typeof obj.seconds === 'number' && typeof obj.nanoseconds === 'number' && Object.keys(obj).length === 2) {
+                    return new firebase.firestore.Timestamp(obj.seconds, obj.nanoseconds);
+                }
+                const out = {};
+                for (const [k, v] of Object.entries(obj)) out[k] = reviveTimestamps(v);
+                return out;
+            }
+            return obj;
+        };
         const reader = new FileReader();
         reader.onload = async (e) => {
-            const data = JSON.parse(e.target.result);
-            const batch = db.batch();
-            for (const [col, docs] of Object.entries(data)) {
-                if (col === 'savingsGoal' || col === 'names' || col === 'incomes' || col === 'limits' || col === 'theme') {
-                    const docRef = db.collection(`shared/${COUPLE_ID}/settings`).doc(col);
-                    batch.set(docRef, docs);
-                } else {
-                    const collectionRef = db.collection(`shared/${COUPLE_ID}/${col}`);
-                    const snap = await collectionRef.get();
-                    snap.forEach(doc => batch.delete(doc.ref));
-                    docs.forEach(doc => { const { id, ...rest } = doc; batch.set(collectionRef.doc(id), rest); });
+            try {
+                const data = JSON.parse(e.target.result);
+                if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('estrutura inválida');
+                const knownSettings = ['savingsGoal', 'names', 'incomes', 'limits', 'theme'];
+                const knownCollections = ['expenses', 'budgets', 'recurring', 'recurring_control', 'debtors', 'messages', 'goals', 'individualGoals', 'categories', 'invoices', 'notifications', 'puckChat'];
+                const entries = Object.entries(data);
+                if (!entries.length) throw new Error('arquivo vazio');
+                for (const [col, docs] of entries) {
+                    if (!knownSettings.includes(col) && !knownCollections.includes(col)) throw new Error(`coleção desconhecida: ${col}`);
+                    if (knownCollections.includes(col) && !Array.isArray(docs)) throw new Error(`coleção ${col} inválida`);
                 }
+                // Coleta operacoes e commita em lotes de ate 500
+                const ops = [];
+                for (const [col, docs] of entries) {
+                    if (knownSettings.includes(col)) {
+                        ops.push({ ref: db.collection(`shared/${COUPLE_ID}/settings`).doc(col), type: 'set', data: reviveTimestamps(docs) });
+                    } else {
+                        const collectionRef = db.collection(`shared/${COUPLE_ID}/${col}`);
+                        const snap = await collectionRef.get();
+                        snap.forEach(doc => ops.push({ ref: doc.ref, type: 'delete' }));
+                        docs.forEach(doc => {
+                            const { id, ...rest } = doc;
+                            if (!id) return;
+                            ops.push({ ref: collectionRef.doc(id), type: 'set', data: reviveTimestamps(rest) });
+                        });
+                    }
+                }
+                for (let i = 0; i < ops.length; i += 500) {
+                    const batch = db.batch();
+                    ops.slice(i, i + 500).forEach(op => op.type === 'delete' ? batch.delete(op.ref) : batch.set(op.ref, op.data));
+                    await batch.commit();
+                }
+                await addNotification('import_backup', `restaurou dados a partir de backup JSON`);
+                Swal.fire('Restauração concluída!', 'O app será recarregado.', 'success');
+                setTimeout(() => location.reload(), 2000);
+            } catch (error) {
+                console.error('Erro ao importar backup:', error);
+                Swal.fire('Erro na restauração', 'Arquivo inválido ou falha ao gravar. Se a falha foi durante a gravação, a restauração pode ter ficado parcial; verifique os dados antes de tentar de novo.', 'error');
             }
-            await batch.commit();
-            await addNotification('import_backup', `restaurou dados a partir de backup JSON`);
-            Swal.fire('Restauração concluída!', 'O app será recarregado.', 'success');
-            setTimeout(() => location.reload(), 2000);
         };
         reader.readAsText(file);
     }
@@ -4637,8 +4958,8 @@
                     <h2>${new Date(selectedYear, selectedMonth).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric', timeZone: TIMEZONE })}</h2>
                     <hr>
                     <h3>Resumo de Gastos Pendentes</h3>
-                    <p><strong>${partner1Name}:</strong> ${formatMoney(totalP1)}</p>
-                    <p><strong>${partner2Name}:</strong> ${formatMoney(totalP2)}</p>
+                    <p><strong>${escapeHtml(partner1Name)}:</strong> ${formatMoney(totalP1)}</p>
+                    <p><strong>${escapeHtml(partner2Name)}:</strong> ${formatMoney(totalP2)}</p>
                     <p><strong>Total do casal:</strong> ${formatMoney(totalGeral)}</p>
                     <p><strong>Meta de economia:</strong> ${formatMoney(savingsGoal)} (${totalGeral > 0 ? Math.round((savingsGoal - totalGeral) / savingsGoal * 100) : 0}% restante)</p>
                     <hr>
@@ -4652,7 +4973,7 @@
                                 const due = getInstallmentDateForMonth(exp, targetMonth);
                                 if (!due) return '';
                                 const { partner1, partner2 } = calculateMonthlyShare(exp);
-                                return `<tr><td style="border:1px solid #ddd; padding:8px;">${exp.descricao}<\/td><td style="border:1px solid #ddd; padding:8px;">${formatMoney(partner1 + partner2)}<\/td><td style="border:1px solid #ddd; padding:8px;">${exp.categoria || 'Geral'}<\/td><td style="border:1px solid #ddd; padding:8px;">${due.toLocaleDateString('pt-BR', { timeZone: TIMEZONE })}<\/td><\/tr>`;
+                                return `<tr><td style="border:1px solid #ddd; padding:8px;">${exp.descricao}<\/td><td style="border:1px solid #ddd; padding:8px;">${formatMoney(partner1 + partner2)}<\/td><td style="border:1px solid #ddd; padding:8px;">${escapeHtml(exp.categoria || 'Geral')}<\/td><td style="border:1px solid #ddd; padding:8px;">${due.toLocaleDateString('pt-BR', { timeZone: TIMEZONE })}<\/td><\/tr>`;
                             }).join('')}
                         </tbody>
                     </table>
@@ -4838,7 +5159,7 @@
                         return acc + partner1 + partner2;
                     }, 0);
                     const percent = (gasto / limit) * 100;
-                    budgetDiv.innerHTML += `<div class="budget-item"><div>${cat}: ${formatMoney(gasto)} / ${formatMoney(limit)}</div><div class="progress-bar"><div class="progress-fill" style="width:${Math.min(percent,100)}%; background:${gasto > limit ? '#c62828' : 'var(--primary-color)'}"></div></div><button class="delete-budget" data-cat="${cat}">❌</button></div>`;
+                    budgetDiv.innerHTML += `<div class="budget-item"><div>${escapeHtml(cat)}: ${formatMoney(gasto)} / ${formatMoney(limit)}</div><div class="progress-bar"><div class="progress-fill" style="width:${Math.min(percent,100)}%; background:${gasto > limit ? '#c62828' : 'var(--primary-color)'}"></div></div><button class="delete-budget" data-cat="${escapeHtml(cat)}">❌</button></div>`;
                 }
                 document.querySelectorAll('.delete-budget').forEach(btn => btn.addEventListener('click', async () => await budgetsRef.doc(btn.dataset.cat).delete()));
             }
@@ -4909,6 +5230,11 @@
         themeRef.onSnapshot(d => { if(d.exists && d.data().primaryColor) applyPrimaryColor(d.data().primaryColor); });
         invoicesRef.onSnapshot(() => { renderInvoicesSettings(); renderLimitAlerts(); });
         notificationsRef.onSnapshot(() => updateBellBadge());
+        puckChatRef.orderBy('criadoEm', 'asc').limitToLast(100).onSnapshot(s => {
+            puckChatMessages = s.docs.map(d => ({ id: d.id, ...d.data() }));
+            renderPuckChat();
+            if (puckChatOpen) markPuckChatRead();
+        }, err => console.warn('Listener do chat do Puck falhou:', err));
     }
     
     // ==================== SWIPE E INDICADORES ====================
@@ -5011,6 +5337,8 @@
         updateUIWithNames();
         document.getElementById('login-container').style.display = 'none';
         document.getElementById('app-container').style.display = 'flex';
+        document.getElementById('conciergeContainer').style.display = 'flex';
+        document.getElementById('puckChatBtn').style.display = 'flex';
         if (animationId) cancelAnimationFrame(animationId);
         showLoading(true);
         setupFirestoreListeners();
@@ -5157,13 +5485,8 @@
     document.getElementById('enter-app-btn').addEventListener('click', initApp);
     document.getElementById('logoutBtn').addEventListener('click', logout);
     document.getElementById('add-expense-btn').addEventListener('click', saveExpense);
-    document.getElementById('cancel-edit-btn').addEventListener('click', () => {
-        editingDocId = null; document.getElementById('expense-form').reset(); document.getElementById('add-expense-btn').textContent = '💾 Salvar';
-        document.getElementById('cancel-edit-btn').style.display = 'none'; thirdParties = [];
-        document.getElementById('third-parties-container').style.display = 'none'; document.getElementById('has-third-parties').value = 'no';
-        formDirty = false;
-        document.getElementById('start-date').value = getLocalDateString();
-    });
+    document.getElementById('cancel-edit-btn').addEventListener('click', clearExpenseForm);
+    document.getElementById('clear-expense-btn')?.addEventListener('click', clearExpenseForm);
     document.getElementById('calendar-btn').addEventListener('click', openCalendarPicker);
     document.getElementById('set-meta-btn').addEventListener('click', async () => { let v = parseMoneyString(document.getElementById('meta-valor').value); if(isNaN(v)||v<=0) v=500; await setSavingsGoal(v); await addNotification('savings_goal', `definiu meta de economia para ${formatMoney(v)}`); });
     document.getElementById('save-income-btn').addEventListener('click', saveIncomes);
@@ -5180,7 +5503,10 @@
     document.getElementById('deleteSelectedBtn')?.addEventListener('click', deleteSelectedExpenses);
     document.getElementById('headerCheckbox')?.addEventListener('change', (e) => { if(e.target.checked) currentDisplayExpenses.forEach(exp=>selectedExpenses.add(exp.id)); else selectedExpenses.clear(); renderHistory(); });
     document.getElementById('split-type').addEventListener('change', () => { document.getElementById('custom-split').style.display = document.getElementById('split-type').value === 'custom-percent' ? 'block' : 'none'; updatePreviewDivision(); });
-    document.getElementById('valor-total').addEventListener('input', updatePreviewDivision);
+    document.getElementById('valor-total').addEventListener('input', () => setTimeout(updatePreviewDivision, 0));
+    document.getElementById('valor-total').addEventListener('change', updatePreviewDivision);
+    document.getElementById('paid-by').addEventListener('change', updatePreviewDivision);
+    document.getElementById('custom-split').addEventListener('input', updatePreviewDivision);
     document.getElementById('parcelas').addEventListener('input', updatePreviewDivision);
     document.getElementById('has-third-parties').addEventListener('change', (e) => { document.getElementById('third-parties-container').style.display = e.target.value === 'yes' ? 'block' : 'none'; if(e.target.value==='yes' && thirdParties.length===0) addThirdParty(); updatePreviewDivision(); });
     document.getElementById('add-third-party-btn')?.addEventListener('click', addThirdParty);
@@ -5203,7 +5529,12 @@
         Swal.fire('Categoria adicionada!', '', 'success');
     });
     if (localStorage.getItem('lightTheme') === 'enabled') { document.body.classList.add('light-theme'); document.getElementById('theme-icon-header').innerHTML = '<i class="fas fa-sun"></i>'; }
-    document.getElementById('conciergeAvatar').addEventListener('click', () => { const activePage = Math.round(document.getElementById('swipeContainer').scrollLeft / document.getElementById('swipeContainer').clientWidth); showConciergeMessage(getConciergeMessage(activePage), 8000); });
+    document.getElementById('conciergeAvatar').addEventListener('click', () => { const activePage = Math.round(document.getElementById('swipeContainer').scrollLeft / document.getElementById('swipeContainer').clientWidth); showConciergeMessage(getConciergeMessage(activePage), 9000); });
+    document.getElementById('conciergeClose')?.addEventListener('click', (e) => { e.stopPropagation(); const b = document.getElementById('conciergeBubble'); if (b) b.style.display = 'none'; if (conciergeTimeout) clearTimeout(conciergeTimeout); });
+    document.getElementById('puckChatBtn')?.addEventListener('click', () => togglePuckChat());
+    document.getElementById('puckChatClose')?.addEventListener('click', () => togglePuckChat(false));
+    document.getElementById('puckChatSend')?.addEventListener('click', sendPuckChatMessage);
+    document.getElementById('puckChatInput')?.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); sendPuckChatMessage(); } });
     document.getElementById('name1').addEventListener('input', updateUserSelect);
     document.getElementById('name2').addEventListener('input', updateUserSelect);
     loadSavedLogin();
