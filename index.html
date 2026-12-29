@@ -4803,31 +4803,49 @@
 
     // ==================== PONTE NATIVA: alteracoes do parceiro (Kodular) ====================
     // Quando o OUTRO parceiro faz uma alteracao (colecao notifications), avisa
-    // neste aparelho via MUDANCAS::[[codigo, titulo, texto],...], uma vez por
-    // notificacao. Historico antigo nao notifica: na primeira carga marca visto.
-    let mudancasPrimeiraCarga = true;
+    // neste aparelho via MUDANCAS::[[codigo, titulo, texto],...], uma unica vez
+    // por notificacao, mesmo reabrindo o app.
+    //
+    // Historico NUNCA notifica. A protecao anterior era uma flag em memoria
+    // ("primeira carga"), mas o Firestore pode entregar o historico em mais de
+    // um snapshot (cache primeiro, servidor depois): a flag virava no primeiro
+    // snapshot parcial e o restante do historico chegava como "novo",
+    // disparando dezenas de notificacoes antigas a cada abertura.
+    // Agora a baseline e persistida: na primeira execucao desta versao grava o
+    // instante atual e so notifica documento com timestamp POSTERIOR a ele e
+    // cujo id ainda nao foi avisado neste aparelho. Alteracao feita com o app
+    // fechado (timestamp depois da baseline, id nao avisado) notifica uma vez
+    // na reabertura; documento antigo ou sem timestamp nunca notifica.
     function handleNotificationsBridge(snapshot) {
         try {
-            const storageKey = 'puck_mudancas_avisadas';
+            if (!currentPartnerId) return; // sem identidade: nao marca nada como visto
+            const baselineKey = 'puck_mudancas_baseline_v2';
+            const avisadasKey = 'puck_mudancas_avisadas_v2';
+            let baseline = parseInt(localStorage.getItem(baselineKey) || '0', 10);
+            if (!baseline) {
+                baseline = Date.now();
+                localStorage.setItem(baselineKey, String(baseline));
+            }
             let avisadas = [];
-            try { avisadas = JSON.parse(localStorage.getItem(storageKey) || '[]'); } catch (e) { avisadas = []; }
+            try { avisadas = JSON.parse(localStorage.getItem(avisadasKey) || '[]'); } catch (e) { avisadas = []; }
+            const vistas = new Set(avisadas);
             const ponte = window.Kodular || window.AppInventor;
             const meuNome = currentPartnerId === 'partner2' ? partner2Name : partner1Name;
             const payload = [];
             snapshot.docChanges().forEach(change => {
                 if (change.type !== 'added') return;
                 const id = change.doc.id;
-                if (avisadas.includes(id)) return;
-                avisadas.push(id);
-                if (mudancasPrimeiraCarga) return; // historico: marca visto sem notificar
+                if (vistas.has(id)) return;
                 const d = change.doc.data() || {};
+                const ts = d.timestamp && typeof d.timestamp.toMillis === 'function' ? d.timestamp.toMillis() : null;
+                if (ts === null || ts <= baseline) return; // historico: nunca notifica
+                vistas.add(id); // marca antes de enviar: uma vez por aparelho
                 const doOutro = d.autor ? d.autor !== currentPartnerId : (d.partner && d.partner !== meuNome);
-                if (!doOutro || !currentPartnerId) return;
+                if (!doOutro) return;
                 let h = 0; for (let i = 0; i < id.length; i++) h = ((h << 5) - h + id.charCodeAt(i)) | 0;
                 payload.push([800000 + (Math.abs(h) % 99999), 'Cash Casal', `${d.partner || 'Seu parceiro'} ${d.description || 'fez uma alteração no app'}`]);
             });
-            mudancasPrimeiraCarga = false;
-            localStorage.setItem(storageKey, JSON.stringify(avisadas.slice(-300)));
+            localStorage.setItem(avisadasKey, JSON.stringify(Array.from(vistas).slice(-2000)));
             if (payload.length && ponte && typeof ponte.setWebViewString === 'function') {
                 ponte.setWebViewString('MUDANCAS::' + JSON.stringify(payload));
             }
@@ -5234,7 +5252,10 @@
     }
     
     // ==================== FIREBASE LISTENERS ====================
+    let firestoreListenersAtivos = false;
     function setupFirestoreListeners() {
+        if (firestoreListenersAtivos) return; // initApp repetido nao duplica listeners
+        firestoreListenersAtivos = true;
         expensesRef.onSnapshot(s => { allExpenses = s.docs.map(d=> ({ id: d.id, ...d.data() })); debouncedUpdateDashboard(); });
         budgetsRef.onSnapshot(s => { categoriesBudget = {}; s.forEach(d=>{ categoriesBudget[d.id]=d.data().limit; }); debouncedUpdateDashboard(); });
         recurringRef.onSnapshot(s => { recurringTemplates = s.docs.map(d=> ({ id: d.id, ...d.data() })); });
