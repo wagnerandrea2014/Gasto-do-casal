@@ -117,7 +117,7 @@ body.light-theme header.top{background:linear-gradient(180deg,rgba(255,255,255,.
   background:var(--surface);border:1px solid var(--border);font-size:1.02rem;position:relative;flex:0 0 auto}
 .badge{position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:var(--primary-color);
   color:#fff;font-size:.66rem;font-weight:900;display:none;align-items:center;justify-content:center;border:2px solid var(--bg)}
-#authSeal{display:none;font-size:.7rem;font-weight:800;padding:5px 10px;border-radius:999px;cursor:pointer;
+#authSeal{display:none;font-size:.62rem;font-weight:800;padding:2px 8px;border-radius:999px;cursor:pointer;margin-top:3px;
   background:rgba(46,230,168,.14);color:var(--mint);border:1px solid rgba(46,230,168,.4);white-space:nowrap}
 #authSeal.alerta{background:rgba(255,176,32,.15);color:var(--amber);border-color:rgba(255,176,32,.45)}
 .month-bar{display:flex;align-items:center;gap:8px;margin-top:12px}
@@ -328,9 +328,9 @@ body.light-theme .redondo{background:#fff;color:#200a0a}
         <div>
           <h1>CASH CASAL</h1>
           <div class="quem" id="quem-usa"></div>
+          <span id="authSeal" title=""></span>
         </div>
       </div>
-      <span id="authSeal" title=""></span>
       <div class="top-actions">
         <button class="icon-btn" id="btn-tema" aria-label="Alternar tema claro/escuro"><i class="fas fa-moon" id="theme-icon-header"></i></button>
         <button class="icon-btn" id="btn-notif" aria-label="Notificações"><i class="fas fa-bell"></i><span class="badge" id="bell-badge"></span></button>
@@ -731,8 +731,9 @@ const nomeDe=k=>k==='partner2'?partner2Name:partner1Name;
 const outroDe=k=>k==='partner2'?'partner1':'partner2';
 /* foto do Google por parceiro: localStorage (aparelho) + settings/photos (casal) */
 function fotoValida(u){
-  try{const url=new URL(String(u||'').trim());
-    return url.protocol==='https:'&&/(^|\.)googleusercontent\.com$/.test(url.hostname)&&url.href.length<1000?url.href:'';
+  try{let raw=String(u||'').trim();try{raw=decodeURIComponent(raw);}catch(e){}
+    const url=new URL(raw);
+    return url.protocol==='https:'&&/(^|\.)(googleusercontent\.com|ggpht\.com)$/.test(url.hostname)&&url.href.length<2000?url.href:'';
   }catch(e){return'';}
 }
 let fotosParceiros={partner1:fotoValida(localStorage.getItem('couple_photo_partner1')),
@@ -746,7 +747,7 @@ function aplicarFotoParceiro(k,url,salvarRemoto){
   const foto=fotoValida(url);if(!foto||!['partner1','partner2'].includes(k))return false;
   const mudou=fotosParceiros[k]!==foto;fotosParceiros[k]=foto;
   try{localStorage.setItem('couple_photo_'+k,foto);}catch(e){}
-  if(salvarRemoto&&mudou){const dados={};dados[k]=foto;
+  if(salvarRemoto){const dados={};dados[k]=foto;
     photosRef.set(dados,{merge:true}).catch(e=>console.warn('photos:',e));}
   if(currentPartnerId){updateUIWithNames();debouncedUpdateDashboard();renderPuckChat();
     if(sheetAberta==='sheet-perfil')renderProfile();}
@@ -2598,6 +2599,10 @@ function liberarApp(){
     if(u&&u.photoURL)aplicarFotoParceiro(loginDados[2]===loginDados[0]?'partner1':'partner2',u.photoURL,true);}catch(e){}
   partner1Name=loginDados[0];partner2Name=loginDados[1];
   currentPartnerId=loginDados[2]===loginDados[0]?'partner1':'partner2';
+  try{const u2=firebase.auth().currentUser;
+    const fotoAuth=(u2&&u2.photoURL)||(u2&&u2.providerData&&u2.providerData[0]&&u2.providerData[0].photoURL)||'';
+    const fotoFinal=fotoValida(loginNativo&&loginNativo.photoUrl)||fotoValida(fotoAuth);
+    if(fotoFinal)aplicarFotoParceiro(currentPartnerId,fotoFinal,true);}catch(e){}
   parceiroPagina=currentPartnerId;
   $('name1').value=loginDados[0];$('name2').value=loginDados[1];
   updateUserSelect();$('current-user-select').value=loginDados[2];
