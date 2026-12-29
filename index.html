@@ -464,7 +464,7 @@
         .concierge-avatar.alerta-100 { background: linear-gradient(135deg, #e53935, #b71c1c); box-shadow: 0 0 0 3px rgba(229,57,53,0.55); animation: conciergePulse 1.2s ease-in-out infinite; }
         @keyframes conciergePulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.1); } }
         .auth-seal { font-size:0.62rem; font-weight:700; padding:2px 7px; border-radius:10px; background:rgba(46,125,50,.92); color:#fff; display:none; box-shadow:0 2px 6px rgba(0,0,0,.3); }
-        .auth-seal.alerta { background:rgba(230,81,0,.94); }
+        .auth-seal.alerta { background:rgba(230,81,0,.94); cursor:pointer; }
         .sessao-card { position: fixed; left: 50%; transform: translateX(-50%); bottom: 96px; z-index: 220; width: min(340px, calc(100vw - 28px)); background: var(--card-bg, #1e1e2e); color: inherit; border: 1px solid rgba(233,30,99,0.5); border-radius: 18px; box-shadow: 0 10px 32px rgba(0,0,0,0.45); padding: 14px; display: none; }
         .sessao-card strong { display: block; font-size: 0.92rem; margin-bottom: 4px; }
         .sessao-card p { font-size: 0.78rem; opacity: 0.85; margin: 0 0 10px; }
@@ -5552,7 +5552,7 @@
             if (d.estado === 'sessao-segura') d.estado = 'sessao-local';
             selo.textContent = '\u26A0\uFE0F sess\u00E3o local';
             selo.classList.add('alerta');
-            selo.title = 'Login nativo ok, sessao web nao autenticada. Emissor do token: ' + (d.emissor || 'desconhecido') + (d.erro ? ' | ' + d.erro : '');
+            selo.title = 'Toque para ativar a sessao segura. Login nativo ok, sessao web nao autenticada. Emissor do token: ' + (d.emissor || 'desconhecido') + (d.erro ? ' | ' + d.erro : '');
             selo.style.display = 'inline-block';
         } else {
             selo.style.display = 'none';
@@ -5566,8 +5566,8 @@
     }
     async function autenticarSessaoWeb(email, token) {
         const d = window.__cashCasalAuthDiag;
-        if (!token) { d.estado = 'sem-token'; d.erro = 'ponte nao enviou token'; console.warn('[CashCasal auth]', d); atualizarSeloAuth(); return; }
-        if (!window.firebase || !firebase.auth) { d.estado = 'sem-firebase-auth'; console.warn('[CashCasal auth]', d); atualizarSeloAuth(); return; }
+        if (!token) { d.estado = 'sem-token'; d.erro = 'ponte nao enviou token'; console.warn('[CashCasal auth]', d); atualizarSeloAuth(); talvezMostrarCartaoSenha(); return; }
+        if (!window.firebase || !firebase.auth) { d.estado = 'sem-firebase-auth'; console.warn('[CashCasal auth]', d); atualizarSeloAuth(); talvezMostrarCartaoSenha(); return; }
         d.emissor = emissorDoToken(token);
         try {
             if (d.emissor && d.emissor.indexOf('accounts.google.com') !== -1) {
@@ -5583,6 +5583,7 @@
                 d.erro = 'token e ID token Firebase; precisa custom token de servidor';
                 console.warn('[CashCasal auth] sessao web nao autenticada:', d);
                 atualizarSeloAuth();
+                talvezMostrarCartaoSenha();
                 return;
             }
             const user = firebase.auth().currentUser;
@@ -5611,27 +5612,33 @@
         const user = (window.firebase && firebase.auth) ? firebase.auth().currentUser : null;
         return !!(user && loginNativo && (user.email || '').toLowerCase() === (loginNativo.email || '').toLowerCase());
     }
-    function talvezMostrarCartaoSenha() {
-        if (!loginNativo || sessaoCardMostrado || sessaoCardAgendado) return;
+    function mostrarCartaoSenhaAgora() {
+        if (!loginNativo || sessaoSeguraOk()) return;
+        const card = document.getElementById('sessaoCard');
+        if (!card) return;
+        document.getElementById('sessaoEmail').textContent = loginNativo.email;
+        document.getElementById('sessaoErro').style.display = 'none';
+        card.style.display = 'block';
+        card.style.zIndex = '9999';
+        sessaoCardMostrado = true;
+    }
+    function talvezMostrarCartaoSenha(forcar) {
+        if (!loginNativo || sessaoSeguraOk()) return;
+        if (forcar) { mostrarCartaoSenhaAgora(); return; }
+        if (sessaoCardMostrado || sessaoCardAgendado) return;
         if (!window.firebase || !firebase.auth) return;
         sessaoCardAgendado = true;
-        // Espera a restauracao da sessao persistida (LOCAL) antes de pedir:
-        // se ja houver sessao segura, o cartao nem aparece.
         setTimeout(() => {
             sessaoCardAgendado = false;
             if (!loginNativo || sessaoSeguraOk() || sessaoCardMostrado) return;
-            const chave = 'puck_sessao_senha_dispensado_' + (loginNativo.email || '').toLowerCase();
+            const chave = 'puck_sessao_senha_dispensado_v11_' + (loginNativo.email || '').toLowerCase();
             const ate = parseInt(localStorage.getItem(chave) || '0', 10);
-            if (ate && Date.now() < ate) return; // "agora nao": so daqui a 7 dias
-            const card = document.getElementById('sessaoCard');
-            if (!card) return;
-            document.getElementById('sessaoEmail').textContent = loginNativo.email;
-            document.getElementById('sessaoErro').style.display = 'none';
-            card.style.display = 'block';
-            sessaoCardMostrado = true;
-        }, 2500);
+            if (ate && Date.now() < ate) return;
+            mostrarCartaoSenhaAgora();
+        }, 1500);
     }
     function esconderCartaoSenha() {
+        sessaoCardMostrado = false;
         const card = document.getElementById('sessaoCard');
         if (card) card.style.display = 'none';
         const inp = document.getElementById('sessaoSenha');
@@ -5680,7 +5687,7 @@
             }
             const d = window.__cashCasalAuthDiag;
             d.metodo = 'email-senha'; d.erro = null;
-            localStorage.removeItem('puck_sessao_senha_dispensado_' + (loginNativo.email || '').toLowerCase());
+            localStorage.removeItem('puck_sessao_senha_dispensado_v11_' + (loginNativo.email || '').toLowerCase());
             esconderCartaoSenha();
             atualizarSeloAuth();
             console.info('[CashCasal auth] sessao segura via email-senha');
@@ -5706,7 +5713,7 @@
     }
     function dispensarCartaoSenha() {
         if (loginNativo) {
-            localStorage.setItem('puck_sessao_senha_dispensado_' + (loginNativo.email || '').toLowerCase(),
+            localStorage.setItem('puck_sessao_senha_dispensado_v11_' + (loginNativo.email || '').toLowerCase(),
                 String(Date.now() + 7 * 24 * 60 * 60 * 1000));
         }
         esconderCartaoSenha();
@@ -5724,6 +5731,7 @@
         document.getElementById('current-user-select').value = dados[2];
         initApp();
         atualizarSeloAuth();
+        talvezMostrarCartaoSenha();
     }
     function iniciarPonteLogin() {
         const ponte = window.Kodular || window.AppInventor;
@@ -5798,6 +5806,7 @@
     document.getElementById('enter-app-btn').addEventListener('click', initApp);
     document.getElementById('logoutBtn').addEventListener('click', logout);
     document.getElementById('sessaoEntrar')?.addEventListener('click', entrarComSenhaSessao);
+    document.getElementById('authSeal')?.addEventListener('click', () => { if (loginNativo && !sessaoSeguraOk()) talvezMostrarCartaoSenha(true); });
     document.getElementById('sessaoDepois')?.addEventListener('click', dispensarCartaoSenha);
     document.getElementById('sessaoCriarSenha')?.addEventListener('click', (e) => { e.preventDefault(); criarSenhaPorEmail(); });
     document.getElementById('sessaoSenha')?.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); entrarComSenhaSessao(); } });
@@ -5855,7 +5864,7 @@
     document.getElementById('name1').addEventListener('input', updateUserSelect);
     document.getElementById('name2').addEventListener('input', updateUserSelect);
     loadSavedLogin();
-    if (window.firebase && firebase.auth) firebase.auth().onAuthStateChanged(() => atualizarSeloAuth());
+    if (window.firebase && firebase.auth) firebase.auth().onAuthStateChanged(() => { atualizarSeloAuth(); if (loginNativo && !sessaoSeguraOk()) talvezMostrarCartaoSenha(); });
     iniciarPonteLogin();
     if (document.getElementById('name1').value.trim() && document.getElementById('name2').value.trim()) updateUserSelect();
 </script>
